@@ -470,3 +470,4 @@ if FRONTEND_DIR.exists():
     @app.get("/seller.html")
     def serve_seller() -> FileResponse:
         return FileResponse(str(FRONTEND_DIR / "seller.html"))
+

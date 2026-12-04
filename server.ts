@@ -343,8 +343,8 @@ async function startServer() {
       },
       monteCarlo: runMonteCarloSimulation(42, 10000),
       latestAiReport: safeReadText('docs/latest_ai_status_report.md'),
-      adr001: safeReadText('docs/adr/0001-model-postavki.md'),
-      adr002: safeReadText('docs/adr/ADR-002-ai-classifier.md'),
+      adr001: safeReadText('docs/adr/ADR-001-delivery-model.md'),
+      adr002: safeReadText('docs/adr/ADR-004-ai-feature.md'),
       issues: TRACKED_ISSUES,
       charts: {
         monteCarloPng: '/docs/simulation/monte_carlo_histogram.png',

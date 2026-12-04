@@ -1,0 +1,36 @@
+{"id": "eval-01", "text": "Бургер оказался холодным, хотя забрал сразу после сигнала.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-02", "text": "Картофель фри хрустящий и горячий, отличная порция.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-03", "text": "Хот-дог пережаренный, горчицы и соуса почти нет.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-04", "text": "Крылышки BBQ вкусные и свежие, но порция маленькая.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-05", "text": "Ягодный лимонад тёплый и совсем без льда.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-06", "text": "Сочная котлета и мягкая булочка, лучший перекус на арене.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-07", "text": "В напитке слишком много сиропа, приторно сладкий.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-08", "text": "Картошка фри сырая внутри и пересолена сверху.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-09", "text": "Хот-дог вкусный, лук хрустящий, соуса достаточно.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-10", "text": "Бургер развалился в упаковке, котлета сухая.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-11", "text": "Крылышки пережаренные, корочка горчит.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-12", "text": "Кола выдохлась, вообще нет газа.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-13", "text": "Продавец отдал пережаренный сэндвич без салфеток.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-14", "text": "На стойке выдачи отдали чёрствую и сухую булочку.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-15", "text": "Тамақ суық болды, бургер совсем остыл.", "expected_label": "Качество еды", "difficulty": "hard", "hard_type": "mixed_kz_ru"}
+{"id": "eval-16", "text": "Заказ забрал по коду с экрана, только еда уже остыла.", "expected_label": "Качество еды", "difficulty": "standard"}
+{"id": "eval-17", "text": "Оплата через Kaspi QR прошла дважды, деньги списались.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-18", "text": "Не пришёл чек Kaspi после подтверждения перевода.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-19", "text": "Нужен возврат средств, заказ отменили на кухне.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-20", "text": "Терминал не увидел оплату по Kaspi, пришлось ждать.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-21", "text": "Списалась комиссия, хотя обещали без комиссии.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-22", "text": "Төлем өтпей тұр, деньги ушли с карты ақша жоқ.", "expected_label": "Проблема с оплатой", "difficulty": "hard", "hard_type": "mixed_kz_ru"}
+{"id": "eval-23", "text": "Покупка не подтвердилась, хотя банк уже удержал сумму.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-24", "text": "Ссылка на оплату закрылась раньше, экран потемнел.", "expected_label": "Проблема с оплатой", "difficulty": "standard"}
+{"id": "eval-25", "text": "Кассир на стойке выдачи грубо ответил на вопрос.", "expected_label": "Персонал и очередь", "difficulty": "standard"}
+{"id": "eval-26", "text": "Вежливый сотрудник помог быстро найти окно, спасибо.", "expected_label": "Персонал и очередь", "difficulty": "standard"}
+{"id": "eval-27", "text": "Очередь огромная, персонал не успевает собирать пакеты.", "expected_label": "Персонал и очередь", "difficulty": "standard"}
+{"id": "eval-28", "text": "На прилавке никого не было целых пять минут.", "expected_label": "Персонал и очередь", "difficulty": "standard"}
+{"id": "eval-29", "text": "Толпа у окна, никто не зовёт забирать готовые заказы.", "expected_label": "Персонал и очередь", "difficulty": "standard"}
+{"id": "eval-30", "text": "Көп күттім, баяу.", "expected_label": "Персонал и очередь", "difficulty": "hard", "hard_type": "short_kz_3_words"}
+{"id": "eval-31", "text": "Попросили показать чек ещё раз и нахамили на точке.", "expected_label": "Персонал и очередь", "difficulty": "hard", "hard_type": "double_complaint"}
+{"id": "eval-32", "text": "Кнопка оформления заказа не нажимается в браузере телефона.", "expected_label": "Ошибка приложения", "difficulty": "standard"}
+{"id": "eval-33", "text": "Таймер готовности показывает отрицательное время, всё зависло.", "expected_label": "Ошибка приложения", "difficulty": "standard"}
+{"id": "eval-34", "text": "Приложение зависло прямо в момент оплаты через Kaspi.", "expected_label": "Ошибка приложения", "difficulty": "hard", "hard_type": "double_complaint"}
+{"id": "eval-35", "text": "Всё висит.", "expected_label": "Ошибка приложения", "difficulty": "hard", "hard_type": "short_2_words"}
+{"id": "eval-36", "text": "Қосымша ашылмай тұр, бет аппақ болып қалды.", "expected_label": "Ошибка приложения", "difficulty": "standard"}

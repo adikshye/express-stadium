@@ -1,0 +1,413 @@
+{
+  "model": "baseline-regex-16-rules",
+  "dataset_path": "evals/dataset.jsonl",
+  "generated_at": "2026-12-04T19:35:11.817238+00:00",
+  "rules_count": 16,
+  "label_distribution": {
+    "Качество еды": 16,
+    "Проблема с оплатой": 8,
+    "Персонал и очередь": 7,
+    "Ошибка приложения": 5
+  },
+  "hard_examples": {
+    "total": 6,
+    "correct": 1
+  },
+  "metrics": {
+    "total": 36,
+    "correct": 23,
+    "accuracy": 0.6389,
+    "accuracy_pct": 63.89,
+    "macro_f1": 0.5833,
+    "per_class": {
+      "Качество еды": {
+        "support": 16,
+        "tp": 13,
+        "fp": 7,
+        "fn": 3,
+        "precision": 0.65,
+        "recall": 0.8125,
+        "f1": 0.7222
+      },
+      "Проблема с оплатой": {
+        "support": 8,
+        "tp": 5,
+        "fp": 2,
+        "fn": 3,
+        "precision": 0.7143,
+        "recall": 0.625,
+        "f1": 0.6667
+      },
+      "Персонал и очередь": {
+        "support": 7,
+        "tp": 3,
+        "fp": 2,
+        "fn": 4,
+        "precision": 0.6,
+        "recall": 0.4286,
+        "f1": 0.5
+      },
+      "Ошибка приложения": {
+        "support": 5,
+        "tp": 2,
+        "fp": 2,
+        "fn": 3,
+        "precision": 0.5,
+        "recall": 0.4,
+        "f1": 0.4444
+      }
+    },
+    "confusion_matrix": {
+      "Качество еды": {
+        "Качество еды": 13,
+        "Проблема с оплатой": 0,
+        "Персонал и очередь": 2,
+        "Ошибка приложения": 1
+      },
+      "Проблема с оплатой": {
+        "Качество еды": 2,
+        "Проблема с оплатой": 5,
+        "Персонал и очередь": 0,
+        "Ошибка приложения": 1
+      },
+      "Персонал и очередь": {
+        "Качество еды": 3,
+        "Проблема с оплатой": 1,
+        "Персонал и очередь": 3,
+        "Ошибка приложения": 0
+      },
+      "Ошибка приложения": {
+        "Качество еды": 2,
+        "Проблема с оплатой": 1,
+        "Персонал и очередь": 0,
+        "Ошибка приложения": 2
+      }
+    }
+  },
+  "predictions": [
+    {
+      "id": "eval-01",
+      "text": "Бургер оказался холодным, хотя забрал сразу после сигнала.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-02",
+      "text": "Картофель фри хрустящий и горячий, отличная порция.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-03",
+      "text": "Хот-дог пережаренный, горчицы и соуса почти нет.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-04",
+      "text": "Крылышки BBQ вкусные и свежие, но порция маленькая.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-05",
+      "text": "Ягодный лимонад тёплый и совсем без льда.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-06",
+      "text": "Сочная котлета и мягкая булочка, лучший перекус на арене.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-07",
+      "text": "В напитке слишком много сиропа, приторно сладкий.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-08",
+      "text": "Картошка фри сырая внутри и пересолена сверху.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-09",
+      "text": "Хот-дог вкусный, лук хрустящий, соуса достаточно.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-10",
+      "text": "Бургер развалился в упаковке, котлета сухая.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-11",
+      "text": "Крылышки пережаренные, корочка горчит.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R14",
+      "is_correct": true
+    },
+    {
+      "id": "eval-12",
+      "text": "Кола выдохлась, вообще нет газа.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": true
+    },
+    {
+      "id": "eval-13",
+      "text": "Продавец отдал пережаренный сэндвич без салфеток.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Персонал и очередь",
+      "matched_rule": "R05",
+      "is_correct": false
+    },
+    {
+      "id": "eval-14",
+      "text": "На стойке выдачи отдали чёрствую и сухую булочку.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Персонал и очередь",
+      "matched_rule": "R07",
+      "is_correct": false
+    },
+    {
+      "id": "eval-15",
+      "text": "Тамақ суық болды, бургер совсем остыл.",
+      "difficulty": "hard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Качество еды",
+      "matched_rule": "R13",
+      "is_correct": true
+    },
+    {
+      "id": "eval-16",
+      "text": "Заказ забрал по коду с экрана, только еда уже остыла.",
+      "difficulty": "standard",
+      "expected_label": "Качество еды",
+      "predicted_label": "Ошибка приложения",
+      "matched_rule": "R12",
+      "is_correct": false
+    },
+    {
+      "id": "eval-17",
+      "text": "Оплата через Kaspi QR прошла дважды, деньги списались.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R01",
+      "is_correct": true
+    },
+    {
+      "id": "eval-18",
+      "text": "Не пришёл чек Kaspi после подтверждения перевода.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R01",
+      "is_correct": true
+    },
+    {
+      "id": "eval-19",
+      "text": "Нужен возврат средств, заказ отменили на кухне.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R02",
+      "is_correct": true
+    },
+    {
+      "id": "eval-20",
+      "text": "Терминал не увидел оплату по Kaspi, пришлось ждать.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R01",
+      "is_correct": true
+    },
+    {
+      "id": "eval-21",
+      "text": "Списалась комиссия, хотя обещали без комиссии.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R02",
+      "is_correct": true
+    },
+    {
+      "id": "eval-22",
+      "text": "Төлем өтпей тұр, деньги ушли с карты ақша жоқ.",
+      "difficulty": "hard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-23",
+      "text": "Покупка не подтвердилась, хотя банк уже удержал сумму.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-24",
+      "text": "Ссылка на оплату закрылась раньше, экран потемнел.",
+      "difficulty": "standard",
+      "expected_label": "Проблема с оплатой",
+      "predicted_label": "Ошибка приложения",
+      "matched_rule": "R12",
+      "is_correct": false
+    },
+    {
+      "id": "eval-25",
+      "text": "Кассир на стойке выдачи грубо ответил на вопрос.",
+      "difficulty": "standard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Персонал и очередь",
+      "matched_rule": "R05",
+      "is_correct": true
+    },
+    {
+      "id": "eval-26",
+      "text": "Вежливый сотрудник помог быстро найти окно, спасибо.",
+      "difficulty": "standard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Персонал и очередь",
+      "matched_rule": "R06",
+      "is_correct": true
+    },
+    {
+      "id": "eval-27",
+      "text": "Очередь огромная, персонал не успевает собирать пакеты.",
+      "difficulty": "standard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Персонал и очередь",
+      "matched_rule": "R07",
+      "is_correct": true
+    },
+    {
+      "id": "eval-28",
+      "text": "На прилавке никого не было целых пять минут.",
+      "difficulty": "standard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-29",
+      "text": "Толпа у окна, никто не зовёт забирать готовые заказы.",
+      "difficulty": "standard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-30",
+      "text": "Көп күттім, баяу.",
+      "difficulty": "hard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-31",
+      "text": "Попросили показать чек ещё раз и нахамили на точке.",
+      "difficulty": "hard",
+      "expected_label": "Персонал и очередь",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R03",
+      "is_correct": false
+    },
+    {
+      "id": "eval-32",
+      "text": "Кнопка оформления заказа не нажимается в браузере телефона.",
+      "difficulty": "standard",
+      "expected_label": "Ошибка приложения",
+      "predicted_label": "Ошибка приложения",
+      "matched_rule": "R09",
+      "is_correct": true
+    },
+    {
+      "id": "eval-33",
+      "text": "Таймер готовности показывает отрицательное время, всё зависло.",
+      "difficulty": "standard",
+      "expected_label": "Ошибка приложения",
+      "predicted_label": "Ошибка приложения",
+      "matched_rule": "R09",
+      "is_correct": true
+    },
+    {
+      "id": "eval-34",
+      "text": "Приложение зависло прямо в момент оплаты через Kaspi.",
+      "difficulty": "hard",
+      "expected_label": "Ошибка приложения",
+      "predicted_label": "Проблема с оплатой",
+      "matched_rule": "R01",
+      "is_correct": false
+    },
+    {
+      "id": "eval-35",
+      "text": "Всё висит.",
+      "difficulty": "hard",
+      "expected_label": "Ошибка приложения",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    },
+    {
+      "id": "eval-36",
+      "text": "Қосымша ашылмай тұр, бет аппақ болып қалды.",
+      "difficulty": "standard",
+      "expected_label": "Ошибка приложения",
+      "predicted_label": "Качество еды",
+      "matched_rule": "FALLBACK_DEFAULT",
+      "is_correct": false
+    }
+  ]
+}
