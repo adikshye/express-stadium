@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Minus, Plus, QrCode, Trash2, UtensilsCrossed } from 'lucide-react';
 import { HERO_IMAGE_URL, MenuItem, OrderRecord } from '../lib/expressLogic';
+import { CATEGORY_LABELS, MENU_KZ_BY_ID, STATUS_LABELS_I18N } from '../lib/i18n';
 import { UiLang } from './TopBar';
 
 export interface CartEntry {
@@ -21,14 +22,6 @@ interface StorefrontViewProps {
 }
 
 const CATEGORIES = ['Все', 'Бургеры', 'Комбо', 'Закуски', 'Напитки'] as const;
-
-const STATUS_LABELS: Record<OrderRecord['status'], string> = {
-  new: 'Принят',
-  in_progress: 'Готовится',
-  ready: 'Готов к выдаче',
-  completed: 'Выдан',
-  cancelled: 'Отменён',
-};
 
 function getOrCreateDeviceFingerprint(): string {
   const key = 'express_device_fp';
@@ -99,15 +92,35 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     return map;
   }, [cart]);
 
+  const statusLabels = STATUS_LABELS_I18N[lang];
+  const catLabels = CATEGORY_LABELS[lang];
+  const isKz = lang === 'kz';
+
+  const getLocalizedItem = (item: MenuItem) => {
+    if (!isKz) return item;
+    const tr = MENU_KZ_BY_ID[item.id];
+    return tr
+      ? { ...item, name: tr.name, description: tr.description, tag: tr.tag ?? item.tag }
+      : item;
+  };
+
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (cartDetails.length === 0) {
-      setFormError('Добавьте хотя бы одно блюдо в корзину перед оплатой.');
+      setFormError(
+        isKz
+          ? 'Төлем жасамас бұрын себетке кемінде бір тағам қосыңыз.'
+          : 'Добавьте хотя бы одно блюдо в корзину перед оплатой.'
+      );
       return;
     }
     if (!sector.trim() || !seat.trim()) {
-      setFormError('Заполните поля «Сектор» и «Ряд и место».');
+      setFormError(
+        isKz
+          ? '«Сектор» және «Қатар мен орын» өрістерін толтырыңыз.'
+          : 'Заполните поля «Сектор» и «Ряд и место».'
+      );
       return;
     }
     setShowKaspiModal(true);
@@ -195,19 +208,25 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <div className="font-mono text-base sm:text-lg font-bold text-neutral-950 tabular-nums whitespace-nowrap">
                 4–7 мин
               </div>
-              <div className="text-xs text-neutral-500">Средняя готовка</div>
+              <div className="text-xs text-neutral-500">
+                {isKz ? 'Орташа дайындау' : 'Средняя готовка'}
+              </div>
             </div>
             <div>
               <div className="font-mono text-base sm:text-lg font-bold text-neutral-950 tabular-nums whitespace-nowrap">
                 Kaspi QR
               </div>
-              <div className="text-xs text-neutral-500">Мгновенная оплата</div>
+              <div className="text-xs text-neutral-500">
+                {isKz ? 'Жылдам төлем' : 'Мгновенная оплата'}
+              </div>
             </div>
             <div>
               <div className="font-mono text-base sm:text-lg font-bold text-neutral-950 tabular-nums whitespace-nowrap">
-                UUIDv4
+                {isKz ? '5 таңбалы код' : 'Код выдачи'}
               </div>
-              <div className="text-xs text-neutral-500">Защищенный чек</div>
+              <div className="text-xs text-neutral-500">
+                {isKz ? 'Қорғалған чек' : 'Защищённый чек'}
+              </div>
             </div>
           </div>
         </div>
@@ -216,7 +235,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           {!failedImages[HERO_IMAGE_URL] ? (
             <img
               src={HERO_IMAGE_URL}
-              alt="Поднос с бургером, картофелем фри и напитками на стадионе"
+              alt={isKz ? 'Стадион фуд-кортының тағамдары' : 'Поднос с бургером, картофелем фри и напитками на стадионе'}
               referrerPolicy="no-referrer"
               onError={() => setFailedImages((prev) => ({ ...prev, [HERO_IMAGE_URL]: true }))}
               className="w-full h-full object-cover"
@@ -224,7 +243,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-neutral-100 text-neutral-500 p-8">
               <UtensilsCrossed className="w-8 h-8" aria-hidden="true" />
-              <span className="text-sm font-medium">Фуд-корт Express Stadium</span>
+              <span className="text-sm font-medium">
+                {isKz ? 'Express Stadium фуд-корты' : 'Фуд-корт Express Stadium'}
+              </span>
             </div>
           )}
         </div>
@@ -236,16 +257,18 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold text-neutral-950 tracking-tight">
-                Меню фуд-корта
+                {isKz ? 'Фуд-корт мәзірі' : 'Меню фуд-корта'}
               </h2>
               <p className="text-sm text-neutral-500 mt-1">
-                Актуальные цены рассчитываются на сервере (защита от подмены Tampering).
+                {isKz
+                  ? 'Өзекті бағалар және үзіліске дейін ыстықтай дайындау.'
+                  : 'Актуальные цены и приготовление к выбранному времени.'}
               </p>
             </div>
 
             <div
               role="tablist"
-              aria-label="Категории меню"
+              aria-label={isKz ? 'Мәзір санаттары' : 'Категории меню'}
               className="inline-flex items-center gap-1 p-1 bg-neutral-200/70 rounded-lg overflow-x-auto"
             >
               {CATEGORIES.map((category) => {
@@ -263,7 +286,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                         : 'text-neutral-600 hover:text-neutral-900'
                     }`}
                   >
-                    {category}
+                    {catLabels[category] ?? category}
                   </button>
                 );
               })}
@@ -271,7 +294,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {filteredMenu.map((item) => {
+            {filteredMenu.map((rawItem) => {
+              const item = getLocalizedItem(rawItem);
               const qty = qtyByItem.get(item.id) ?? 0;
               return (
                 <article
@@ -300,7 +324,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
                     <div className="p-5 space-y-2">
                       <div className="flex items-center gap-2 text-xs text-neutral-500">
-                        <span>{item.category}</span>
+                        <span>{catLabels[item.category] ?? item.category}</span>
                         <span aria-hidden="true">·</span>
                         <span className="tabular-nums">{item.prep_minutes} мин</span>
                         {item.tag && (
@@ -328,17 +352,17 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onAddToCart(item.id)}
-                        aria-label={`Добавить ${item.name} в корзину`}
+                        aria-label={`${isKz ? 'Себетке қосу' : 'Добавить в корзину'}: ${item.name}`}
                         className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 rounded-lg hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        В корзину
+                        {isKz ? 'Себетке' : 'В корзину'}
                       </button>
                     ) : (
                       <div className="inline-flex items-center gap-2 border border-neutral-300 rounded-lg p-1">
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.id, -1)}
-                          aria-label={`Уменьшить количество ${item.name}`}
+                          aria-label={`- ${item.name}`}
                           className="w-7 h-7 flex items-center justify-center rounded hover:bg-neutral-100 text-neutral-800 cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -349,7 +373,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.id, 1)}
-                          aria-label={`Увеличить количество ${item.name}`}
+                          aria-label={`+ ${item.name}`}
                           className="w-7 h-7 flex items-center justify-center rounded hover:bg-neutral-100 text-neutral-800 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -369,48 +393,57 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           className="lg:col-span-4 lg:sticky lg:top-24 bg-white border border-neutral-200 rounded-xl p-6 space-y-5"
         >
           <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-bold text-neutral-950">Ваш заказ</h2>
-            <span className="text-xs text-neutral-500">Offline-корзина активна</span>
+            <h2 className="text-lg font-bold text-neutral-950">
+              {isKz ? 'Сіздің тапсырысыңыз' : 'Ваш заказ'}
+            </h2>
+            <span className="text-xs text-neutral-500">
+              {isKz ? 'Офлайн-себет белсенді' : 'Offline-корзина активна'}
+            </span>
           </div>
 
           {cartDetails.length === 0 ? (
             <div className="py-6 text-center border-y border-neutral-100">
               <p className="text-sm text-neutral-500">
-                Корзина пока пуста. Добавьте блюда из меню слева.
+                {isKz
+                  ? 'Себет әзірге бос. Сол жақтағы мәзірден тағам таңдаңыз.'
+                  : 'Корзина пока пуста. Добавьте блюда из меню слева.'}
               </p>
             </div>
           ) : (
             <ul className="divide-y divide-neutral-100 border-y border-neutral-100">
-              {cartDetails.map(({ item, quantity, subtotal }) => (
-                <li key={item.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-neutral-900 truncate">
-                      {item.name}
+              {cartDetails.map(({ item: rawItem, quantity, subtotal }) => {
+                const item = getLocalizedItem(rawItem);
+                return (
+                  <li key={item.id} className="py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-neutral-900 truncate">
+                        {item.name}
+                      </div>
+                      <div className="text-xs text-neutral-500 font-mono tabular-nums">
+                        {item.price_kzt.toLocaleString('ru-RU')} ₸ × {quantity}
+                      </div>
                     </div>
-                    <div className="text-xs text-neutral-500 font-mono tabular-nums">
-                      {item.price_kzt.toLocaleString('ru-RU')} ₸ × {quantity}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono text-sm font-semibold text-neutral-950 tabular-nums">
+                        {subtotal.toLocaleString('ru-RU')} ₸
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveFromCart(item.id)}
+                        aria-label={`${isKz ? 'Өшіру' : 'Удалить'}: ${item.name}`}
+                        className="p-1.5 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-sm font-semibold text-neutral-950 tabular-nums">
-                      {subtotal.toLocaleString('ru-RU')} ₸
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveFromCart(item.id)}
-                      aria-label={`Удалить ${item.name} из корзины`}
-                      className="p-1.5 text-neutral-400 hover:text-red-600 rounded cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
 
           <div className="flex items-center justify-between text-base font-bold text-neutral-950">
-            <span>Итого к оплате</span>
+            <span>{isKz ? 'Төлем сомасы' : 'Итого к оплате'}</span>
             <span className="font-mono text-lg tabular-nums" data-testid="cart-total">
               {cartTotal.toLocaleString('ru-RU')} ₸
             </span>
@@ -422,14 +455,14 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 htmlFor="sector-field"
                 className="block text-xs font-medium text-neutral-700 mb-1.5"
               >
-                Сектор стадиона
+                {isKz ? 'Стадион секторы' : 'Сектор стадиона'}
               </label>
               <input
                 id="sector-field"
                 type="text"
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
-                placeholder="Например, Сектор A"
+                placeholder={isKz ? 'Мысалы, A секторы' : 'Например, Сектор A'}
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
               />
             </div>
@@ -439,21 +472,21 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 htmlFor="seat-field"
                 className="block text-xs font-medium text-neutral-700 mb-1.5"
               >
-                Ряд и место
+                {isKz ? 'Қатар және орын' : 'Ряд и место'}
               </label>
               <input
                 id="seat-field"
                 type="text"
                 value={seat}
                 onChange={(e) => setSeat(e.target.value)}
-                placeholder="Ряд 12, Место 5"
+                placeholder={isKz ? '12-қатар, 5-орын' : 'Ряд 12, Место 5'}
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
               />
             </div>
 
             <div>
               <span className="block text-xs font-medium text-neutral-700 mb-1.5">
-                Время получения
+                {isKz ? 'Алу уақыты' : 'Время получения'}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -465,7 +498,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                       : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
                   }`}
                 >
-                  Сейчас
+                  {isKz ? 'Қазір' : 'Сейчас'}
                 </button>
                 <button
                   type="button"
@@ -476,7 +509,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                       : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
                   }`}
                 >
-                  К перерыву
+                  {isKz ? 'Үзіліске' : 'К перерыву'}
                 </button>
               </div>
             </div>
@@ -492,7 +525,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
-              <span>Оплатить через Kaspi QR</span>
+              <span>{isKz ? 'Kaspi QR арқылы төлеу' : 'Оплатить через Kaspi QR'}</span>
             </button>
           </form>
 
@@ -503,9 +536,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             >
               <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
                 <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                <span>Оплата Kaspi QR подтверждена</span>
+                <span>{isKz ? 'Kaspi QR төлемі расталды' : 'Оплата Kaspi QR подтверждена'}</span>
               </div>
-              <div className="text-xs text-emerald-800">Покажите этот код на стойке выдачи:</div>
+              <div className="text-xs text-emerald-800">
+                {isKz ? 'Беру үстелінде осы кодты көрсетіңіз:' : 'Покажите этот код на стойке выдачи:'}
+              </div>
               <div className="font-mono text-3xl font-extrabold text-emerald-950 tracking-wider tabular-nums">
                 #{latestOrder.pickup_code}
               </div>
@@ -525,14 +560,18 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               className="p-3.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between gap-2"
             >
               <span>
-                Заказ #{readyOrders[0].pickup_code} готов к выдаче! Подойдите к стойке Express.
+                {isKz
+                  ? `#${readyOrders[0].pickup_code} тапсырысы дайын! Express үстеліне келіңіз.`
+                  : `Заказ #${readyOrders[0].pickup_code} готов к выдаче! Подойдите к стойке Express.`}
               </span>
             </div>
           )}
 
           {recentOrders.length > 0 && (
             <div className="pt-4 border-t border-neutral-200 space-y-2.5">
-              <div className="text-xs font-semibold text-neutral-700">Ваши последние заказы</div>
+              <div className="text-xs font-semibold text-neutral-700">
+                {isKz ? 'Соңғы тапсырыстарыңыз' : 'Ваши последние заказы'}
+              </div>
               <ul className="space-y-2">
                 {recentOrders.slice(0, 3).map((ord) => (
                   <li
@@ -555,7 +594,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                               : 'text-neutral-700'
                         }`}
                       >
-                        {STATUS_LABELS[ord.status]}
+                        {statusLabels[ord.status]}
                       </span>
                       {ord.status === 'new' && (
                         <button
@@ -563,7 +602,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                           onClick={() => void onCancelOrder(ord.id)}
                           className="text-[11px] text-red-600 hover:text-red-700 font-medium cursor-pointer"
                         >
-                          Отменить
+                          {isKz ? 'Бас тарту' : 'Отменить'}
                         </button>
                       )}
                     </div>
@@ -575,7 +614,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         </aside>
       </section>
 
-      {/* Kaspi QR Mock Modal */}
+      {/* Kaspi QR Modal */}
       {showKaspiModal && (
         <div
           role="dialog"
@@ -587,7 +626,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             <div className="space-y-1 text-center">
               <p className="text-xs font-semibold text-red-600">Kaspi QR · Express Stadium</p>
               <h3 id="kaspi-modal-title" className="text-xl font-bold text-neutral-950">
-                Подтверждение оплаты
+                {isKz ? 'Төлемді растау' : 'Подтверждение оплаты'}
               </h3>
               <p className="text-sm text-neutral-600">
                 {sector} · {seat}
@@ -619,7 +658,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             </div>
 
             <div className="text-center">
-              <div className="text-xs text-neutral-500">Сумма к списанию</div>
+              <div className="text-xs text-neutral-500">
+                {isKz ? 'Төленетін сома' : 'Сумма к списанию'}
+              </div>
               <div className="font-mono text-2xl font-extrabold text-neutral-950 tabular-nums">
                 {cartTotal.toLocaleString('ru-RU')} ₸
               </div>
@@ -632,7 +673,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 disabled={submitting}
                 className="px-4 py-2.5 text-sm font-semibold text-neutral-700 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors cursor-pointer"
               >
-                Отмена
+                {isKz ? 'Болдырмау' : 'Отмена'}
               </button>
               <button
                 type="button"
@@ -640,7 +681,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 disabled={submitting}
                 className="px-4 py-2.5 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-60"
               >
-                {submitting ? 'Оплата...' : 'Подтвердить оплату'}
+                {submitting
+                  ? isKz
+                    ? 'Төленуде...'
+                    : 'Оплата...'
+                  : isKz
+                    ? 'Төлемді растау'
+                    : 'Подтвердить оплату'}
               </button>
             </div>
           </div>

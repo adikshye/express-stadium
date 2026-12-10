@@ -349,34 +349,38 @@ export default function App() {
         )}
 
         {activeTab === 'reviews' && (
-          <ReviewsAiView reviews={reviews} onReviewCreated={handleReviewCreated} />
+          <ReviewsAiView reviews={reviews} lang={lang} onReviewCreated={handleReviewCreated} />
         )}
       </main>
 
       <footer className="border-t border-neutral-200 bg-white mt-12">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
-          <span>Express Stadium · Предзаказ еды на стадионе без очередей</span>
+          <span>
+            {lang === 'kz'
+              ? 'Express Stadium · Стадионда кезексіз тамаққа тапсырыс'
+              : 'Express Stadium · Предзаказ еды на стадионе без очередей'}
+          </span>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveTab('storefront')}
               className="hover:text-neutral-900 cursor-pointer"
             >
-              Меню
+              {lang === 'kz' ? 'Мәзір' : 'Меню'}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('reviews')}
               className="hover:text-neutral-900 cursor-pointer"
             >
-              Отзывы
+              {lang === 'kz' ? 'Пікірлер' : 'Отзывы'}
             </button>
             <button
               type="button"
               onClick={() => navigateMode('seller')}
               className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
             >
-              Вход для персонала
+              {lang === 'kz' ? 'Қызметкерлерге кіру' : 'Вход для персонала'}
             </button>
           </div>
         </div>

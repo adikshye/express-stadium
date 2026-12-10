@@ -1,28 +1,48 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Send } from 'lucide-react';
 import { ReviewRecord } from '../lib/expressLogic';
+import { REVIEW_CATEGORY_I18N, UiLang } from '../lib/i18n';
 
 interface ReviewsAiViewProps {
   reviews: ReviewRecord[];
+  lang: UiLang;
   onReviewCreated: (review: ReviewRecord) => void;
 }
 
-const SAMPLE_PROMPTS = [
-  {
-    label: 'Пример: Сбой Kaspi + Телефон',
-    text: 'Оплата через Kaspi QR прошла дважды, перезвоните мне +7 701 555 44 33 или напишите fan@mail.kz',
-  },
-  {
-    label: 'Пример: Холодный бургер + Телефон',
-    text: 'Бургер оказался холодным на выдаче, мой номер 8 777 123 45 67',
-  },
-  {
-    label: 'Пример: Баг приложения',
-    text: 'После подтверждения оплаты экран завис и кнопка закрытия не сработала',
-  },
-];
+const SAMPLE_PROMPTS: Record<UiLang, Array<{ label: string; text: string }>> = {
+  ru: [
+    {
+      label: 'Пример: Сбой Kaspi + Телефон',
+      text: 'Оплата через Kaspi QR прошла дважды, перезвоните мне +7 701 555 44 33 или напишите fan@mail.kz',
+    },
+    {
+      label: 'Пример: Холодный бургер + Телефон',
+      text: 'Бургер оказался холодным на выдаче, мой номер 8 777 123 45 67',
+    },
+    {
+      label: 'Пример: Ошибка приложения',
+      text: 'После подтверждения оплаты экран завис и кнопка закрытия не сработала',
+    },
+  ],
+  kz: [
+    {
+      label: 'Мысал: Kaspi төлемі + Телефон',
+      text: 'Kaspi QR төлемі екі рет өтті, маған +7 701 555 44 33 немесе fan@mail.kz арқылы хабарласыңыз',
+    },
+    {
+      label: 'Мысал: Суық бургер + Телефон',
+      text: 'Бургер суық болып шықты, менің нөмірім 8 777 123 45 67',
+    },
+    {
+      label: 'Мысал: Қосымша қатесі',
+      text: 'Төлемнен кейін экран қатып қалды және батырма басылмады',
+    },
+  ],
+};
 
-export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewCreated }) => {
+export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, lang, onReviewCreated }) => {
+  const isKz = lang === 'kz';
+  const catLabels = REVIEW_CATEGORY_I18N[lang];
   const [orderCode, setOrderCode] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +52,7 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
     e.preventDefault();
     setError(null);
     if (text.trim().length < 3) {
-      setError('Введите текст отзыва (минимум 3 символа).');
+      setError(isKz ? 'Пікір мәтінін енгізіңіз (кемінде 3 таңба).' : 'Введите текст отзыва (минимум 3 символа).');
       return;
     }
     setSubmitting(true);
@@ -47,14 +67,14 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(data.detail || 'Не удалось сохранить отзыв.');
+        setError(data.detail || (isKz ? 'Пікірді сақтау мүмкін болмады.' : 'Не удалось сохранить отзыв.'));
         return;
       }
       setText('');
       setOrderCode('');
       onReviewCreated(data);
     } catch {
-      setError('Ошибка сети при отправке отзыва.');
+      setError(isKz ? 'Пікір жіберу кезінде желі қатесі орын алды.' : 'Ошибка сети при отправке отзыва.');
     } finally {
       setSubmitting(false);
     }
@@ -64,11 +84,12 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">
-          Отзывы болельщиков
+          {isKz ? 'Жанкүйерлер пікірлері' : 'Отзывы болельщиков'}
         </h1>
         <p className="text-sm text-neutral-600 mt-1 max-w-3xl">
-          Поделитесь впечатлением о заказе — система автоматически скроет личные контакты (телефон и email)
-          и направит обращение в нужную службу стадиона.
+          {isKz
+            ? 'Тапсырыс туралы әсеріңізбен бөлісіңіз — жүйе жеке байланыс деректерін (телефон мен email) автоматты түрде жасырып, өтінішті тиісті қызметке бағыттайды.'
+            : 'Поделитесь впечатлением о заказе — система автоматически скроет личные контакты (телефон и email) и направит обращение в нужную службу стадиона.'}
         </p>
       </div>
 
@@ -79,15 +100,26 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
           noValidate
         >
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-neutral-950">Оставить отзыв</h2>
+            <h2 className="text-lg font-bold text-neutral-950">
+              {isKz ? 'Пікір қалдыру' : 'Оставить отзыв'}
+            </h2>
             <p className="text-xs text-neutral-500">
-              Попробуйте указать номер телефона — он заменится на{' '}
-              <code className="font-mono text-neutral-800">[PHONE_REDACTED]</code>.
+              {isKz ? (
+                <>
+                  Телефон нөмірі автоматты түрде{' '}
+                  <code className="font-mono text-neutral-800">[PHONE_REDACTED]</code> деп жасырылады.
+                </>
+              ) : (
+                <>
+                  Попробуйте указать номер телефона — он заменится на{' '}
+                  <code className="font-mono text-neutral-800">[PHONE_REDACTED]</code>.
+                </>
+              )}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {SAMPLE_PROMPTS.map((sample) => (
+            {SAMPLE_PROMPTS[lang].map((sample) => (
               <button
                 key={sample.label}
                 type="button"
@@ -104,14 +136,14 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
               htmlFor="review-order-code"
               className="block text-xs font-medium text-neutral-700 mb-1.5"
             >
-              Код заказа (необязательно)
+              {isKz ? 'Тапсырыс коды (міндетті емес)' : 'Код заказа (необязательно)'}
             </label>
             <input
               id="review-order-code"
               type="text"
               value={orderCode}
               onChange={(e) => setOrderCode(e.target.value)}
-              placeholder="Например, 48291"
+              placeholder={isKz ? 'Мысалы, 48291' : 'Например, 48291'}
               className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
             />
           </div>
@@ -121,14 +153,18 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
               htmlFor="review-text"
               className="block text-xs font-medium text-neutral-700 mb-1.5"
             >
-              Текст отзыва
+              {isKz ? 'Пікір мәтіні' : 'Текст отзыва'}
             </label>
             <textarea
               id="review-text"
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Напишите о качестве еды, оплате Kaspi QR, приложении или работе стойки..."
+              placeholder={
+                isKz
+                  ? 'Тағам сапасы, Kaspi QR төлемі, қосымша немесе қызмет көрсету туралы жазыңыз...'
+                  : 'Напишите о качестве еды, оплате Kaspi QR, приложении или работе стойки...'
+              }
               className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
             />
           </div>
@@ -145,17 +181,25 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-neutral-900 rounded-lg hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Send className="w-4 h-4" aria-hidden="true" />
-            <span>{submitting ? 'Обработка...' : 'Отправить и классифицировать'}</span>
+            <span>
+              {submitting
+                ? isKz
+                  ? 'Жіберілуде...'
+                  : 'Обработка...'
+                : isKz
+                  ? 'Пікір жіберу'
+                  : 'Отправить отзыв'}
+            </span>
           </button>
         </form>
 
         <section className="lg:col-span-7 bg-white border border-neutral-200 rounded-xl overflow-hidden">
           <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
             <h2 className="text-base font-bold text-neutral-950">
-              Лента классифицированных отзывов
+              {isKz ? 'Жанкүйерлер пікірлері' : 'Лента отзывов'}
             </h2>
             <span className="font-mono text-xs text-neutral-500 tabular-nums">
-              Всего: {reviews.length}
+              {isKz ? 'Барлығы' : 'Всего'}: {reviews.length}
             </span>
           </div>
 
@@ -164,22 +208,34 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
               <li key={rev.id} className="p-6 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 text-neutral-600">
-                    <span className="font-semibold text-neutral-950">{rev.ai_category}</span>
+                    <span className="font-semibold text-neutral-950">
+                      {catLabels[rev.ai_category] ?? rev.ai_category}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">
-                      Уверенность {Math.round(rev.confidence * 100)}%
+                      {isKz ? 'Дәлдік' : 'Уверенность'} {Math.round(rev.confidence * 100)}%
                     </span>
                     {rev.order_code && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono">Заказ #{rev.order_code}</span>
+                        <span className="font-mono">
+                          {isKz ? 'Тапсырыс' : 'Заказ'} #{rev.order_code}
+                        </span>
                       </>
                     )}
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{rev.pii_masked ? 'Контакты скрыты' : 'Данные защищены'}</span>
+                    <span>
+                      {rev.pii_masked
+                        ? isKz
+                          ? 'Байланыс жасырылды'
+                          : 'Контакты скрыты'
+                        : isKz
+                          ? 'Деректер қорғалған'
+                          : 'Данные защищены'}
+                    </span>
                   </div>
                 </div>
 
