@@ -48,8 +48,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   onCancelOrder,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('Все');
-  const [sector, setSector] = useState('');
-  const [seat, setSeat] = useState('');
+  const [pickupPoint, setPickupPoint] = useState<'Стойка Express A' | 'Стойка Express B' | 'Стойка Express C'>('Стойка Express A');
   const [pickupSlot, setPickupSlot] = useState<'now' | 'halftime'>('now');
   const [formError, setFormError] = useState<string | null>(null);
   const [showKaspiModal, setShowKaspiModal] = useState(false);
@@ -115,14 +114,6 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       );
       return;
     }
-    if (!sector.trim() || !seat.trim()) {
-      setFormError(
-        isKz
-          ? '«Сектор» және «Қатар мен орын» өрістерін толтырыңыз.'
-          : 'Заполните поля «Сектор» и «Ряд и место».'
-      );
-      return;
-    }
     setShowKaspiModal(true);
   };
 
@@ -138,8 +129,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           'X-Client-Fingerprint': fingerprint,
         },
         body: JSON.stringify({
-          sector: sector.trim(),
-          seat: seat.trim(),
+          sector: pickupPoint,
+          seat: 'Самовывоз',
           items: cart,
           payment_method: 'Kaspi QR',
           pickup_slot: pickupSlot,
@@ -148,17 +139,19 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       });
       const data = await response.json();
       if (!response.ok) {
-        setFormError(data.detail || 'Не удалось оформить заказ.');
+        setFormError(data.detail || (isKz ? 'Тапсырыс беру мүмкін болмады.' : 'Не удалось оформить заказ.'));
         setShowKaspiModal(false);
         return;
       }
       setLatestOrder(data);
       setShowKaspiModal(false);
-      setSector('');
-      setSeat('');
       onOrderCreated(data);
     } catch {
-      setFormError('Ошибка сети при оформлении заказа. Повторите попытку.');
+      setFormError(
+        isKz
+          ? 'Тапсырыс кезінде желі қатесі орын алды. Қайталап көріңіз.'
+          : 'Ошибка сети при оформлении заказа. Повторите попытку.'
+      );
       setShowKaspiModal(false);
     } finally {
       setSubmitting(false);
@@ -451,37 +444,33 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
           <form onSubmit={handleCheckoutSubmit} className="space-y-4" noValidate>
             <div>
-              <label
-                htmlFor="sector-field"
-                className="block text-xs font-medium text-neutral-700 mb-1.5"
-              >
-                {isKz ? 'Стадион секторы' : 'Сектор стадиона'}
-              </label>
-              <input
-                id="sector-field"
-                type="text"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                placeholder={isKz ? 'Мысалы, A секторы' : 'Например, Сектор A'}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="seat-field"
-                className="block text-xs font-medium text-neutral-700 mb-1.5"
-              >
-                {isKz ? 'Қатар және орын' : 'Ряд и место'}
-              </label>
-              <input
-                id="seat-field"
-                type="text"
-                value={seat}
-                onChange={(e) => setSeat(e.target.value)}
-                placeholder={isKz ? '12-қатар, 5-орын' : 'Ряд 12, Место 5'}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
-              />
+              <span className="block text-xs font-medium text-neutral-700 mb-1.5">
+                {isKz ? 'Өзін-өзі алып кету үстелі (Self-Pickup)' : 'Стойка самовывоза (Self-Pickup)'}
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {(['Стойка Express A', 'Стойка Express B', 'Стойка Express C'] as const).map((point) => {
+                  const shortCode = point.slice(-1);
+                  return (
+                    <button
+                      key={point}
+                      type="button"
+                      onClick={() => setPickupPoint(point)}
+                      className={`px-2.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        pickupPoint === point
+                          ? 'bg-neutral-900 text-white border-neutral-900'
+                          : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      {isKz ? `Express ${shortCode}` : `Стойка ${shortCode}`}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-neutral-500 mt-1.5">
+                {isKz
+                  ? 'Тек өзін-өзі алып кету — трибунаға жеткізу жоқ.'
+                  : 'Только самовывоз со стойки Express — без доставки на трибуны.'}
+              </p>
             </div>
 
             <div>
@@ -548,7 +537,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 UUID: {latestOrder.id}
               </div>
               <div className="text-xs text-emerald-900 font-medium tabular-nums">
-                {latestOrder.sector} · {latestOrder.seat} ·{' '}
+                {latestOrder.sector} · {isKz ? 'Өзін-өзі алып кету' : 'Самовывоз'} ·{' '}
                 {latestOrder.total_kzt.toLocaleString('ru-RU')} ₸
               </div>
             </div>
@@ -629,7 +618,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 {isKz ? 'Төлемді растау' : 'Подтверждение оплаты'}
               </h3>
               <p className="text-sm text-neutral-600">
-                {sector} · {seat}
+                {pickupPoint} · {isKz ? 'Өзін-өзі алып кету' : 'Самовывоз'}
               </p>
             </div>
 

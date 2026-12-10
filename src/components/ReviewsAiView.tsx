@@ -51,6 +51,15 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, lang, onR
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const trimmedCode = orderCode.trim();
+    if (trimmedCode && !/^\d{5}$/.test(trimmedCode)) {
+      setError(
+        isKz
+          ? 'Тапсырыс нөмірі дәл 5 саннан тұруы керек (мысалы, 48291).'
+          : 'Код заказа должен состоять ровно из 5 цифр (например, 48291).'
+      );
+      return;
+    }
     if (text.trim().length < 3) {
       setError(isKz ? 'Пікір мәтінін енгізіңіз (кемінде 3 таңба).' : 'Введите текст отзыва (минимум 3 символа).');
       return;
@@ -62,7 +71,7 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, lang, onR
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: text.trim(),
-          order_code: orderCode.trim() || null,
+          order_code: trimmedCode || null,
         }),
       });
       const data = await response.json();
@@ -141,9 +150,12 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, lang, onR
             <input
               id="review-order-code"
               type="text"
+              inputMode="numeric"
+              maxLength={5}
+              pattern="\d{5}"
               value={orderCode}
-              onChange={(e) => setOrderCode(e.target.value)}
-              placeholder={isKz ? 'Мысалы, 48291' : 'Например, 48291'}
+              onChange={(e) => setOrderCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+              placeholder={isKz ? '5 сан, мысалы 48291' : '5 цифр, например 48291'}
               className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600"
             />
           </div>

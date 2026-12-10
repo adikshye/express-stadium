@@ -83,9 +83,8 @@
     document.getElementById("checkout-form").addEventListener("submit", (e) => {
       e.preventDefault();
       if (!cart.length) return;
-      const sector = document.getElementById("sector-input").value.trim();
-      const seat = document.getElementById("seat-input").value.trim();
-      pendingOrder = { sector, seat, items: cart, payment_method: "Kaspi QR" };
+      const pickupPoint = document.getElementById("pickup-point-input").value;
+      pendingOrder = { sector: pickupPoint, seat: "Самовывоз", items: cart, payment_method: "Kaspi QR" };
       kaspiAmount.textContent = cartTotal.textContent;
       modal.classList.remove("hidden");
     });

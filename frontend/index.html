@@ -37,11 +37,12 @@
           <strong id="cart-total">0 ₸</strong>
         </div>
         <form id="checkout-form" class="checkout-form">
-          <label>Сектор
-            <input type="text" id="sector-input" placeholder="Например, Сектор A" required />
-          </label>
-          <label>Ряд и место
-            <input type="text" id="seat-input" placeholder="Ряд 12, Место 5" required />
+          <label>Стойка самовывоза (Self-Pickup)
+            <select id="pickup-point-input">
+              <option value="Стойка Express A">Стойка Express A</option>
+              <option value="Стойка Express B">Стойка Express B</option>
+              <option value="Стойка Express C">Стойка Express C</option>
+            </select>
           </label>
           <button type="submit" class="btn-primary full">Оплатить через Kaspi QR</button>
         </form>

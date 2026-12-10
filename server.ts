@@ -33,8 +33,8 @@ const orders: OrderRecord[] = [
   {
     id: crypto.randomUUID(),
     pickup_code: '48291',
-    sector: 'Сектор A',
-    seat: 'Ряд 8, Место 14',
+    sector: 'Стойка Express A',
+    seat: 'Самовывоз',
     items: [
       {
         menu_item_id: 1,
@@ -60,8 +60,8 @@ const orders: OrderRecord[] = [
   {
     id: crypto.randomUUID(),
     pickup_code: '73904',
-    sector: 'Сектор C',
-    seat: 'Ряд 3, Место 22',
+    sector: 'Стойка Express C',
+    seat: 'Самовывоз',
     items: [
       {
         menu_item_id: 3,
@@ -80,8 +80,8 @@ const orders: OrderRecord[] = [
   {
     id: crypto.randomUUID(),
     pickup_code: '51820',
-    sector: 'Сектор B',
-    seat: 'Ряд 11, Место 7',
+    sector: 'Стойка Express B',
+    seat: 'Самовывоз',
     items: [
       {
         menu_item_id: 2,
@@ -100,8 +100,8 @@ const orders: OrderRecord[] = [
   {
     id: crypto.randomUUID(),
     pickup_code: '19402',
-    sector: 'Сектор A',
-    seat: 'Ряд 2, Место 3',
+    sector: 'Стойка Express A',
+    seat: 'Самовывоз',
     items: [
       {
         menu_item_id: 4,
@@ -272,18 +272,13 @@ async function startServer() {
       recentTs.push(nowMs);
       orderRateBuckets.set(ip, recentTs);
 
-      const sector = String(req.body?.sector ?? '').trim();
-      const seat = String(req.body?.seat ?? '').trim();
+      const sector = String(req.body?.sector ?? 'Стойка Express A').trim() || 'Стойка Express A';
+      const seat = String(req.body?.seat ?? 'Самовывоз').trim() || 'Самовывоз';
       const paymentMethod = String(req.body?.payment_method ?? 'Kaspi QR').trim() || 'Kaspi QR';
       const pickupSlot = String(req.body?.pickup_slot ?? 'now').trim() || 'now';
       const rawItems = Array.isArray(req.body?.items) ? (req.body.items as OrderItemInput[]) : [];
       const fp = String(req.body?.client_fingerprint ?? req.header('X-Client-Fingerprint') ?? '').trim();
       const smsCode = String(req.body?.sms_code ?? '').trim();
-
-      if (!sector || !seat) {
-        res.status(400).json({ detail: 'Укажите сектор и место на стадионе.' });
-        return;
-      }
 
       // EXP-18: Anti-spam fingerprint duplicate burst & optional SMS verification
       if (fp) {
@@ -386,6 +381,10 @@ async function startServer() {
   app.post('/api/reviews', (req, res) => {
     const rawText = String(req.body?.text ?? '').trim();
     const orderCode = req.body?.order_code ? String(req.body.order_code).trim() : null;
+    if (orderCode && !/^\d{5}$/.test(orderCode)) {
+      res.status(400).json({ detail: 'Код заказа должен состоять ровно из 5 цифр.' });
+      return;
+    }
     if (rawText.length < 3) {
       res.status(400).json({ detail: 'Текст отзыва должен содержать минимум 3 символа.' });
       return;

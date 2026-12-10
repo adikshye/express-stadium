@@ -103,6 +103,13 @@ def test_review_pii_redaction_and_ai_classification():
     # LZ-12: Verify AI classification taxonomy
     assert data["ai_category"] == "Payment Issue"
 
+    # Strict 5-digit order_code validation (6 digits must be rejected)
+    bad_code = client.post(
+        "/api/reviews",
+        json={"text": "Бургер вкусный", "order_code": "123456"},
+    )
+    assert bad_code.status_code == 422
+
 
 def test_antispam_fingerprint_sms_and_cancellation():
     import main as backend_main

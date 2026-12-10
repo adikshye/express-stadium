@@ -320,8 +320,8 @@ class OrderItemInput(BaseModel):
 
 
 class OrderCreateRequest(BaseModel):
-    sector: str = Field(..., min_length=1, max_length=40)
-    seat: str = Field(..., min_length=1, max_length=40)
+    sector: str = Field(default="Стойка Express A", min_length=1, max_length=40)
+    seat: str = Field(default="Самовывоз", min_length=1, max_length=40)
     items: List[OrderItemInput] = Field(..., min_length=1)
     payment_method: str = Field(default="Kaspi QR")
     pickup_slot: str = Field(default="now", max_length=30)
@@ -341,7 +341,7 @@ class OrderStatusUpdateRequest(BaseModel):
 
 class ReviewCreateRequest(BaseModel):
     text: str = Field(..., min_length=3, max_length=1000)
-    order_code: Optional[str] = Field(default=None, max_length=12)
+    order_code: Optional[str] = Field(default=None, pattern=r"^\d{5}$")
 
 
 app = FastAPI(
