@@ -493,7 +493,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         >
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-5 shadow-xl border border-neutral-200">
             <div className="space-y-1 text-center">
-              <p className="text-xs font-semibold text-red-600">Kaspi QR Mock · Express Stadium</p>
+              <p className="text-xs font-semibold text-red-600">Kaspi QR · Express Stadium</p>
               <h3 id="kaspi-modal-title" className="text-xl font-bold text-neutral-950">
                 Подтверждение оплаты
               </h3>

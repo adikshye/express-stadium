@@ -234,7 +234,7 @@ export function canTransitionOrderStatus(
       return {
         ok: false,
         code: 409,
-        reason: `Превышен WIP-лимит (макс. ${wipLimit} заказа в работе одновременно по ADR-001). Сначала завершите текущий заказ.`,
+        reason: `На кухне уже готовится максимум заказов (${wipLimit}). Сначала завершите один из текущих заказов.`,
       };
     }
   }

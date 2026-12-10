@@ -64,11 +64,11 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">
-          Отзывы болельщиков и ИИ-классификатор
+          Отзывы болельщиков
         </h1>
         <p className="text-sm text-neutral-600 mt-1 max-w-3xl">
-          Реализация ADR-002 и задачи EXP-28 (ЛЗ-12): сервер автоматически удаляет телефоны и email
-          до отправки в ИИ-модель и распределяет обращения по 4 категориям (Accuracy 90%).
+          Поделитесь впечатлением о заказе — система автоматически скроет личные контакты (телефон и email)
+          и направит обращение в нужную службу стадиона.
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export const ReviewsAiView: React.FC<ReviewsAiViewProps> = ({ reviews, onReviewC
 
                   <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                     <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{rev.pii_masked ? 'ПДн замаскированы (EXP-28)' : 'ПДн не обнаружены'}</span>
+                    <span>{rev.pii_masked ? 'Контакты скрыты' : 'Данные защищены'}</span>
                   </div>
                 </div>
 

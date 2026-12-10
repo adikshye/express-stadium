@@ -3,7 +3,6 @@ import { ActiveTab, TopBar } from './components/TopBar';
 import { CartEntry, StorefrontView } from './components/StorefrontView';
 import { SellerKanbanView } from './components/SellerKanbanView';
 import { ReviewsAiView } from './components/ReviewsAiView';
-import { DevOpsHubView, ProjectArtifactsData } from './components/DevOpsHubView';
 import {
   AuditLogEntry,
   MENU_ITEMS,
@@ -37,7 +36,6 @@ export default function App() {
   const [wipLimit, setWipLimit] = useState<number>(WIP_LIMIT);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [artifacts, setArtifacts] = useState<ProjectArtifactsData | null>(null);
 
   useEffect(() => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -71,15 +69,13 @@ export default function App() {
     let mounted = true;
     async function bootstrap() {
       try {
-        const [menuRes, reviewsRes, artifactsRes] = await Promise.all([
+        const [menuRes, reviewsRes] = await Promise.all([
           fetch('/api/menu'),
           fetch('/api/reviews'),
-          fetch('/api/artifacts'),
         ]);
         if (!mounted) return;
         if (menuRes.ok) setMenu(await menuRes.json());
         if (reviewsRes.ok) setReviews(await reviewsRes.json());
-        if (artifactsRes.ok) setArtifacts(await artifactsRes.json());
         await fetchOrdersAndAudit();
       } catch {
         // Keep initial seed menu if offline
@@ -173,23 +169,33 @@ export default function App() {
         {activeTab === 'reviews' && (
           <ReviewsAiView reviews={reviews} onReviewCreated={handleReviewCreated} />
         )}
-
-        {activeTab === 'project' && <DevOpsHubView artifacts={artifacts} />}
       </main>
 
       <footer className="border-t border-neutral-200 bg-white mt-12">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
-          <span>Express Stadium · Сквозной проект предзаказа еды на стадионе</span>
+          <span>Express Stadium · Предзаказ еды на стадионе без очередей</span>
           <div className="flex items-center gap-4">
-            <a href="/frontend/index.html" className="hover:text-neutral-900">
-              Static MVP (Client)
-            </a>
-            <a href="/seller.html" className="hover:text-neutral-900">
-              Static MVP (Seller)
-            </a>
-            <a href="/api/health" className="hover:text-neutral-900 font-mono">
-              /api/health
-            </a>
+            <button
+              type="button"
+              onClick={() => setActiveTab('storefront')}
+              className="hover:text-neutral-900 cursor-pointer"
+            >
+              Меню
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('seller')}
+              className="hover:text-neutral-900 cursor-pointer"
+            >
+              Доска продавца
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('reviews')}
+              className="hover:text-neutral-900 cursor-pointer"
+            >
+              Отзывы
+            </button>
           </div>
         </div>
       </footer>

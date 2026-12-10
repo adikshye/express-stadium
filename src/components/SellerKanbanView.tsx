@@ -95,7 +95,7 @@ export const SellerKanbanView: React.FC<SellerKanbanViewProps> = ({
             Kanban-доска продавца
           </h1>
           <p className="text-sm text-neutral-600 mt-1">
-            Модель поставки Kanban (ADR-001, ЛЗ-9): ограничение незавершенной работы предотвращает перегрузку выдачи.
+            Ограничение до {wipLimit} заказов в одновременной готовке помогает кухне выдавать блюда без задержек.
           </p>
         </div>
 
@@ -223,15 +223,15 @@ export const SellerKanbanView: React.FC<SellerKanbanViewProps> = ({
         })}
       </section>
 
-      {/* Immutable Audit Log (STRIDE Repudiation / EXP-10) */}
+      {/* Order Operations History */}
       <section className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-neutral-950">
-              Неизменяемый журнал аудита (EXP-10)
+              История операций по заказам
             </h2>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Защита от угрозы STRIDE Repudiation: каждое создание и смена статуса фиксируется на сервере.
+              Каждое создание и изменение статуса заказа автоматически фиксируется на сервере.
             </p>
           </div>
           <span className="font-mono text-xs text-neutral-500 tabular-nums">
