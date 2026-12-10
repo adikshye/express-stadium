@@ -119,6 +119,23 @@ export default function App() {
     void fetchOrdersAndAudit();
   };
 
+  const handleCancelOrder = async (orderId: string) => {
+    try {
+      const response = await fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'cancelled', actor: 'customer' }),
+      });
+      if (response.ok) {
+        const updated = (await response.json()) as OrderRecord;
+        setRecentOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        await fetchOrdersAndAudit();
+      }
+    } catch {
+      // Ignore network errors silently
+    }
+  };
+
   const handleReviewCreated = (review: ReviewRecord) => {
     setReviews((prev) => [review, ...prev]);
   };
@@ -151,6 +168,7 @@ export default function App() {
             onUpdateQty={handleUpdateQty}
             onRemoveFromCart={handleRemoveFromCart}
             onOrderCreated={handleOrderCreated}
+            onCancelOrder={handleCancelOrder}
             onOpenSeller={() => setActiveTab('seller')}
           />
         )}

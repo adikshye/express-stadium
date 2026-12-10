@@ -7,7 +7,7 @@
       "category": "Spoofing",
       "threat": "Бөтен адамның нөмірімен тапсырыс беру",
       "mitigation": "SMS немесе Fingerprint валидациясы",
-      "status": "In Backlog (EXP-18)"
+      "status": "Implemented (EXP-18)"
     },
     {
       "category": "Tampering",

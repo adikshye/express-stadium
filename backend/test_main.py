@@ -25,15 +25,22 @@ def test_health_endpoint():
     data = response.json()
     assert data["status"] == "ok"
     assert data["wip_limit"] == 3
-    assert data["database"] in {"sqlite", "postgresql"}
+    assert data["database"] in {"sqlite", "postgresql", "pgbouncer+postgresql"}
+    assert data["ram_alert_threshold_pct"] == 80
+    assert data["rate_limit_rpm"] == 5
+    assert "cache_backend" in data
 
 
 def test_menu_catalog():
-    response = client.get("/api/menu")
-    assert response.status_code == 200
-    items = response.json()
+    first = client.get("/api/menu")
+    assert first.status_code == 200
+    items = first.json()
     assert len(items) >= 4
     assert all("price_kzt" in item and item["price_kzt"] > 0 for item in items)
+    # EXP-25: Second request must hit cache
+    second = client.get("/api/menu")
+    assert second.status_code == 200
+    assert second.headers.get("x-cache") == "HIT"
 
 
 def test_create_order_uuid_and_pickup_code_and_status_transition():
@@ -95,3 +102,74 @@ def test_review_pii_redaction_and_ai_classification():
 
     # LZ-12: Verify AI classification taxonomy
     assert data["ai_category"] == "Payment Issue"
+
+
+def test_antispam_fingerprint_sms_and_cancellation():
+    import main as backend_main
+
+    backend_main._ORDER_RATE_BUCKETS.clear()
+    backend_main._FINGERPRINT_LAST_ORDER.clear()
+
+    # EXP-18: Request SMS challenge and verify anti-spam duplicate block
+    sms_resp = client.post(
+        "/api/auth/sms-challenge",
+        json={"phone": "+7 701 555 44 33", "client_fingerprint": "fp-device-001"},
+    )
+    assert sms_resp.status_code == 200
+    code = sms_resp.json()["demo_code"]
+    assert len(code) == 4 and code.isdigit()
+
+    payload = {
+        "sector": "Сектор B",
+        "seat": "Ряд 5, Место 9",
+        "items": [{"menu_item_id": 2, "quantity": 1}],
+        "payment_method": "Kaspi QR",
+        "client_fingerprint": "fp-device-001",
+        "sms_code": code,
+    }
+    first = client.post("/api/orders", json=payload)
+    assert first.status_code == 201
+    order_id = first.json()["id"]
+
+    # Immediate duplicate with same fingerprint must be blocked (429)
+    dup = client.post("/api/orders", json=payload)
+    assert dup.status_code == 429
+
+    # Order cancellation supported
+    cancel = client.patch(
+        f"/api/orders/{order_id}/status",
+        json={"status": "cancelled", "actor": "customer"},
+    )
+    assert cancel.status_code == 200
+    assert cancel.json()["status"] == "cancelled"
+
+
+def test_rate_limit_5_requests_per_minute():
+    import main as backend_main
+
+    backend_main._ORDER_RATE_BUCKETS.clear()
+    backend_main._FINGERPRINT_LAST_ORDER.clear()
+
+    for idx in range(5):
+        resp = client.post(
+            "/api/orders",
+            json={
+                "sector": f"Сектор {idx}",
+                "seat": f"Ряд {idx + 1}",
+                "items": [{"menu_item_id": 5, "quantity": 1}],
+                "client_fingerprint": f"fp-unique-device-{idx}",
+            },
+        )
+        assert resp.status_code == 201
+
+    # 6th order within 60 seconds from same IP must return 429 (EXP-20)
+    blocked = client.post(
+        "/api/orders",
+        json={
+            "sector": "Сектор X",
+            "seat": "Ряд 9",
+            "items": [{"menu_item_id": 5, "quantity": 1}],
+            "client_fingerprint": "fp-unique-device-99",
+        },
+    )
+    assert blocked.status_code == 429

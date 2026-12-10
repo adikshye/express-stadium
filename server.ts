@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -193,18 +194,57 @@ async function startServer() {
   app.use('/static', express.static(path.join(ROOT_DIR, 'frontend')));
   app.use('/frontend', express.static(path.join(ROOT_DIR, 'frontend')));
 
+  // EXP-20, EXP-18, EXP-25, EXP-27 runtime stores (1:1 parity with backend/main.py)
+  const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX_REQUESTS || 5);
+  const RATE_LIMIT_WINDOW_MS = 60_000;
+  const orderRateBuckets = new Map<string, number[]>();
+  const fingerprintLastOrder = new Map<string, { sig: string; ts: number }>();
+  const smsChallenges = new Map<string, { code: string; expiresAt: number }>();
+  let menuCache: { data: typeof MENU_ITEMS; expiresAt: number } | null = null;
+
   // --- API Routes (1:1 parity with backend/main.py) ---
   app.get('/api/health', (_req, res) => {
+    const totalMem = os.totalmem();
+    const freeMem = os.freemem();
+    const ramPercent = totalMem > 0 ? Number((((totalMem - freeMem) / totalMem) * 100).toFixed(1)) : 0;
     res.json({
       status: 'ok',
       service: 'express-stadium-server',
       database: 'in-memory-sqlite-parity',
+      cache_backend: 'memory_ttl',
       wip_limit: WIP_LIMIT,
+      rate_limit_rpm: RATE_LIMIT_MAX,
+      ram_percent: ramPercent,
+      ram_alert_threshold_pct: 80,
+      ram_alert_active: ramPercent >= 80,
+      ai_classifier_enabled: (process.env.AI_CLASSIFIER_ENABLED ?? 'true').toLowerCase() === 'true',
       timestamp: nowIso(),
     });
   });
 
+  app.post('/api/auth/sms-challenge', (req, res) => {
+    const phone = String(req.body?.phone ?? '').replace(/\D/g, '');
+    if (phone.length < 10) {
+      res.status(400).json({ detail: 'Введите корректный номер телефона.' });
+      return;
+    }
+    const fp = String(req.body?.client_fingerprint ?? '').trim() || phone;
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    smsChallenges.set(fp, { code, expiresAt: Date.now() + 300_000 });
+    res.json({ sent: true, expires_in_seconds: 300, demo_code: code });
+  });
+
   app.get('/api/menu', (_req, res) => {
+    const now = Date.now();
+    if (menuCache && now < menuCache.expiresAt) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('X-Cache-Backend', 'memory_ttl');
+      res.json(menuCache.data);
+      return;
+    }
+    menuCache = { data: MENU_ITEMS, expiresAt: now + 60_000 };
+    res.setHeader('X-Cache', 'MISS');
+    res.setHeader('X-Cache-Backend', 'memory_ttl');
     res.json(MENU_ITEMS);
   });
 
@@ -219,14 +259,57 @@ async function startServer() {
 
   app.post('/api/orders', (req, res) => {
     try {
+      // EXP-20: Rate Limiting (5 req/min per IP)
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const nowMs = Date.now();
+      const recentTs = (orderRateBuckets.get(ip) ?? []).filter((t) => nowMs - t < RATE_LIMIT_WINDOW_MS);
+      if (recentTs.length >= RATE_LIMIT_MAX) {
+        res.status(429).json({
+          detail: `Слишком много заказов с одного устройства (лимит ${RATE_LIMIT_MAX} в минуту). Попробуйте через минуту.`,
+        });
+        return;
+      }
+      recentTs.push(nowMs);
+      orderRateBuckets.set(ip, recentTs);
+
       const sector = String(req.body?.sector ?? '').trim();
       const seat = String(req.body?.seat ?? '').trim();
       const paymentMethod = String(req.body?.payment_method ?? 'Kaspi QR').trim() || 'Kaspi QR';
+      const pickupSlot = String(req.body?.pickup_slot ?? 'now').trim() || 'now';
       const rawItems = Array.isArray(req.body?.items) ? (req.body.items as OrderItemInput[]) : [];
+      const fp = String(req.body?.client_fingerprint ?? req.header('X-Client-Fingerprint') ?? '').trim();
+      const smsCode = String(req.body?.sms_code ?? '').trim();
 
       if (!sector || !seat) {
         res.status(400).json({ detail: 'Укажите сектор и место на стадионе.' });
         return;
+      }
+
+      // EXP-18: Anti-spam fingerprint duplicate burst & optional SMS verification
+      if (fp) {
+        if (fp.length < 8) {
+          res.status(400).json({ detail: 'Некорректный идентификатор устройства.' });
+          return;
+        }
+        const sig = crypto
+          .createHash('sha256')
+          .update(JSON.stringify({ sector, seat, items: rawItems }))
+          .digest('hex');
+        const prev = fingerprintLastOrder.get(fp);
+        if (prev && prev.sig === sig && nowMs - prev.ts < 10_000) {
+          res.status(429).json({
+            detail: 'Обнаружен повторный одинаковый заказ. Подождите 10 секунд перед повторной отправкой.',
+          });
+          return;
+        }
+        if (smsCode) {
+          const challenge = smsChallenges.get(fp);
+          if (!challenge || challenge.code !== smsCode || nowMs > challenge.expiresAt) {
+            res.status(400).json({ detail: 'Неверный или просроченный SMS-код подтверждения.' });
+            return;
+          }
+        }
+        fingerprintLastOrder.set(fp, { sig, ts: nowMs });
       }
 
       const { items, totalKzt } = calculateOrderItemsAndTotal(rawItems);
@@ -239,6 +322,7 @@ async function startServer() {
         items,
         total_kzt: totalKzt,
         payment_method: paymentMethod,
+        pickup_slot: pickupSlot,
         status: 'new',
         created_at: now,
         updated_at: now,

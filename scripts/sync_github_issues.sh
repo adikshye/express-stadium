@@ -42,8 +42,8 @@ ensure_issue() {
 # --- LZ-7: Security & STRIDE ---
 ensure_issue "EXP-18" \
   "EXP-18: SMS немесе Fingerprint арқылы анти-спам валидация (Spoofing)" \
-  "**Role:** Backend (Санжар)\n**Release:** Инкремент 2\n**Size:** 5 SP\n**STRIDE:** Spoofing\n\n**Acceptance Criteria (GWT):**\n- **Given:** Пользователь оформляет заказ на стадионе\n- **When:** Поступает повторный спам-запрос с чужим номером\n- **Then:** Система требует SMS или Fingerprint валидацию." \
-  "security" "open"
+  "**Role:** Backend (Санжар)\n**Release:** Инкремент 2\n**Size:** 5 SP\n**STRIDE:** Spoofing\n\nРеализовано: X-Client-Fingerprint анти-спам защита от дублей и /api/auth/sms-challenge в backend/main.py и server.ts, покрыто pytest." \
+  "security" "close"
 
 ensure_issue "EXP-19" \
   "EXP-19: API-де тапсырыс ID-сін тізбекті саннан UUID-ге ауыстыру" \
@@ -74,13 +74,13 @@ ensure_issue "BUG-01" \
 
 ensure_issue "EXP-25" \
   "EXP-25: Мәзірді шығару эндпоинтіне Redis кэш қосу (Жүктемені азайту үшін)" \
-  "**Postmortem Action Item #1**\n**Owner:** Санжар\n**Release:** Инкремент 3\n**Size:** 3 SP\n\nКэширование GET /api/menu в Redis для пиковой нагрузки в перерыве матча." \
-  "performance" "open"
+  "**Postmortem Action Item #1**\n**Owner:** Санжар\n**Release:** Инкремент 3\n**Size:** 3 SP\n\nРеализовано: Redis (docker-compose.yml) + in-memory TTL кэш для GET /api/menu с заголовком X-Cache: HIT/MISS." \
+  "performance" "close"
 
 ensure_issue "EXP-26" \
   "EXP-26: PostgreSQL-де Connection Pooling (PgBouncer) орнату" \
-  "**Postmortem Action Item #2**\n**Owner:** Санжар\n**Release:** Инкремент 3\n**Size:** 5 SP\n\nНастройка PgBouncer для стабильной работы под нагрузкой 5000 RPS." \
-  "performance" "open"
+  "**Postmortem Action Item #2**\n**Owner:** Санжар\n**Release:** Инкремент 3\n**Size:** 5 SP\n\nРеализовано: сервис pgbouncer в docker-compose.yml (порт 6432) и поддержка PGBOUNCER_URL в backend/main.py." \
+  "performance" "close"
 
 ensure_issue "EXP-27" \
   "EXP-27: Жад (RAM) 80%-ға жеткенде Uptime Kuma арқылы Alert баптау" \

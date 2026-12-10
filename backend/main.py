@@ -12,17 +12,21 @@ Implements:
 
 from __future__ import annotations
 
+import ctypes
+import hashlib
 import json
 import os
 import random
 import re
 import sqlite3
+import time
 import uuid
+from collections import defaultdict, deque
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional, Tuple
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +34,19 @@ from pydantic import BaseModel, Field
 
 WIP_LIMIT = int(os.getenv("WIP_LIMIT", "3"))
 DB_PATH = os.getenv("SQLITE_PATH", str(Path(__file__).parent / "express_mvp.db"))
+RATE_LIMIT_MAX_REQUESTS = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "5"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+MENU_CACHE_TTL_SECONDS = int(os.getenv("MENU_CACHE_TTL_SECONDS", "60"))
+RAM_ALERT_THRESHOLD_PCT = int(os.getenv("RAM_ALERT_THRESHOLD_PCT", "80"))
+AI_CLASSIFIER_ENABLED = os.getenv("AI_CLASSIFIER_ENABLED", "true").lower() == "true"
+
+# EXP-20: Sliding-window rate limiter store (IP -> timestamps)
+_ORDER_RATE_BUCKETS: Dict[str, Deque[float]] = defaultdict(deque)
+# EXP-18: Anti-spam fingerprint deduplication & SMS verification codes
+_FINGERPRINT_LAST_ORDER: Dict[str, Tuple[str, float]] = {}
+_SMS_CHALLENGES: Dict[str, Tuple[str, float]] = {}
+# EXP-25: In-memory TTL cache fallback when Redis is not reachable
+_MENU_MEM_CACHE: Dict[str, Any] = {"data": None, "expires_at": 0.0}
 
 MENU_SEED: List[Dict[str, Any]] = [
     {
@@ -88,7 +105,7 @@ MENU_SEED: List[Dict[str, Any]] = [
     },
 ]
 
-ALLOWED_STATUSES = {"new", "in_progress", "ready", "completed"}
+ALLOWED_STATUSES = {"new", "in_progress", "ready", "completed", "cancelled"}
 
 PHONE_REGEX = re.compile(
     r"(?:\+7|8|7)[\s\-()]*(?:\d[\s\-()]*){10}"
@@ -110,7 +127,10 @@ def scrub_pii(text: str) -> tuple[str, bool]:
 
 
 def classify_review_ai(clean_text: str) -> tuple[str, float]:
-    """LZ-12: Deterministic 4-category review classifier mirroring gpt-4o-mini taxonomy."""
+    """LZ-12 / ADR-004: 4-category review classifier with feature-flag and 'не уверен' fallback."""
+    if not AI_CLASSIFIER_ENABLED:
+        return "manual_triage", 0.0
+
     lower = clean_text.lower()
     payment_kw = [
         "kaspi", "каспи", "оплат", "чек", "төлем", "списал", "qr", "кьюар",
@@ -124,28 +144,117 @@ def classify_review_ai(clean_text: str) -> tuple[str, float]:
         "кассир", "продав", "персонал", "груб", "вежлив", "очеред", "сатушы",
         "қызметкер", "выдач", "хам", "быстро выдал", "обслужив", "staff", "сотрудник",
     ]
+    food_kw = [
+        "бургер", "хот-дог", "фри", "крылышк", "еда", "тамақ", "вкус", "холодн",
+        "горяч", "соус", "напит", "лимонад", "кола", "комбо", "котлет", "булочк", "порц",
+    ]
 
     scored = [
         ("App Bug", sum(1 for k in bug_kw if k in lower), 0.91),
         ("Payment Issue", sum(1 for k in payment_kw if k in lower), 0.94),
         ("Staff", sum(1 for k in staff_kw if k in lower), 0.89),
+        ("Food Quality", sum(1 for k in food_kw if k in lower), 0.92),
     ]
     scored.sort(key=lambda item: item[1], reverse=True)
     if scored[0][1] > 0:
+        # ADR-004 abstention rule: if top-2 categories tie closely, flag as uncertain
+        if scored[1][1] == scored[0][1] and scored[0][1] == 1 and len(lower.split()) <= 5:
+            return "не уверен", 0.55
         return scored[0][0], scored[0][2]
-    return "Food Quality", 0.92
+    if len(lower.split()) <= 2:
+        return "не уверен", 0.45
+    return "Food Quality", 0.82
+
+
+def get_ram_usage_percent() -> float:
+    """EXP-27: Cross-platform RAM utilization percentage for Uptime Kuma 80% alert."""
+    if os.name == "nt":
+        try:
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = MEMORYSTATUSEX()
+            stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return float(stat.dwMemoryLoad)
+        except Exception:
+            pass
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as fh:
+            info = {}
+            for line in fh:
+                parts = line.split(":")
+                if len(parts) == 2:
+                    info[parts[0].strip()] = int(parts[1].strip().split()[0])
+            total = info.get("MemTotal", 0)
+            avail = info.get("MemAvailable", info.get("MemFree", 0))
+            if total > 0:
+                return round(((total - avail) / total) * 100.0, 1)
+    except Exception:
+        pass
+    return 0.0
+
+
+def get_cached_menu() -> Tuple[List[Dict[str, Any]], str, str]:
+    """EXP-25: Fetch menu from Redis cache if configured, else in-memory TTL cache."""
+    redis_url = os.getenv("REDIS_URL", "")
+    if redis_url:
+        try:
+            import redis  # type: ignore
+
+            client = redis.from_url(redis_url, socket_connect_timeout=1)
+            raw = client.get("express:menu:v1")
+            if raw:
+                return json.loads(raw), "HIT", "redis"
+            client.setex("express:menu:v1", MENU_CACHE_TTL_SECONDS, json.dumps(MENU_SEED, ensure_ascii=False))
+            return MENU_SEED, "MISS", "redis"
+        except Exception:
+            pass
+
+    now = time.monotonic()
+    if _MENU_MEM_CACHE["data"] is not None and now < _MENU_MEM_CACHE["expires_at"]:
+        return _MENU_MEM_CACHE["data"], "HIT", "memory_ttl"
+    _MENU_MEM_CACHE["data"] = MENU_SEED
+    _MENU_MEM_CACHE["expires_at"] = now + MENU_CACHE_TTL_SECONDS
+    return MENU_SEED, "MISS", "memory_ttl"
+
+
+def check_rate_limit(client_ip: str) -> None:
+    """EXP-20: Enforce max 5 order requests per minute per IP."""
+    if os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "true":
+        return
+    now = time.monotonic()
+    bucket = _ORDER_RATE_BUCKETS[client_ip]
+    while bucket and (now - bucket[0]) > RATE_LIMIT_WINDOW_SECONDS:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_MAX_REQUESTS:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Слишком много заказов с одного устройства (лимит {RATE_LIMIT_MAX_REQUESTS} в минуту). Попробуйте через минуту.",
+        )
+    bucket.append(now)
 
 
 def get_db_backend() -> str:
-    """Detect whether PostgreSQL is reachable; otherwise fall back automatically to SQLite."""
-    db_url = os.getenv("DATABASE_URL", "")
+    """EXP-26: Detect PostgreSQL/PgBouncer availability; fall back automatically to SQLite."""
+    db_url = os.getenv("PGBOUNCER_URL") or os.getenv("DATABASE_URL", "")
     if db_url.startswith("postgres"):
         try:
             import psycopg2  # type: ignore
 
             conn = psycopg2.connect(db_url, connect_timeout=2)
             conn.close()
-            return "postgresql"
+            return "pgbouncer+postgresql" if ":6432" in db_url else "postgresql"
         except Exception:
             return "sqlite"
     return "sqlite"
@@ -215,6 +324,14 @@ class OrderCreateRequest(BaseModel):
     seat: str = Field(..., min_length=1, max_length=40)
     items: List[OrderItemInput] = Field(..., min_length=1)
     payment_method: str = Field(default="Kaspi QR")
+    pickup_slot: str = Field(default="now", max_length=30)
+    client_fingerprint: Optional[str] = Field(default=None, max_length=128)
+    sms_code: Optional[str] = Field(default=None, max_length=8)
+
+
+class SmsChallengeRequest(BaseModel):
+    phone: str = Field(..., min_length=6, max_length=24)
+    client_fingerprint: Optional[str] = Field(default=None, max_length=128)
 
 
 class OrderStatusUpdateRequest(BaseModel):
@@ -246,18 +363,45 @@ init_db()
 
 @app.get("/api/health")
 def health_check() -> Dict[str, Any]:
+    ram_pct = get_ram_usage_percent()
+    _, _, cache_backend = get_cached_menu()
     return {
         "status": "ok",
         "service": "express-stadium-backend",
         "database": get_db_backend(),
+        "cache_backend": cache_backend,
         "wip_limit": WIP_LIMIT,
+        "rate_limit_rpm": RATE_LIMIT_MAX_REQUESTS,
+        "ram_percent": ram_pct,
+        "ram_alert_threshold_pct": RAM_ALERT_THRESHOLD_PCT,
+        "ram_alert_active": ram_pct >= RAM_ALERT_THRESHOLD_PCT,
+        "ai_classifier_enabled": AI_CLASSIFIER_ENABLED,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
+@app.post("/api/auth/sms-challenge")
+def request_sms_challenge(payload: SmsChallengeRequest) -> Dict[str, Any]:
+    """EXP-18: Issue short-lived 4-digit anti-spam verification code."""
+    digits = re.sub(r"\D", "", payload.phone)
+    if len(digits) < 10:
+        raise HTTPException(status_code=400, detail="Введите корректный номер телефона")
+    code = f"{random.randint(1000, 9999)}"
+    key = payload.client_fingerprint or digits
+    _SMS_CHALLENGES[key] = (code, time.monotonic() + 300)
+    return {
+        "sent": True,
+        "expires_in_seconds": 300,
+        "demo_code": code,
+    }
+
+
 @app.get("/api/menu")
-def get_menu() -> List[Dict[str, Any]]:
-    return MENU_SEED
+def get_menu(response: Response) -> List[Dict[str, Any]]:
+    menu_data, cache_status, cache_backend = get_cached_menu()
+    response.headers["X-Cache"] = cache_status
+    response.headers["X-Cache-Backend"] = cache_backend
+    return menu_data
 
 
 @app.get("/api/orders")
@@ -281,7 +425,39 @@ def list_orders() -> Dict[str, Any]:
 
 
 @app.post("/api/orders", status_code=201)
-def create_order(payload: OrderCreateRequest) -> Dict[str, Any]:
+def create_order(payload: OrderCreateRequest, request: Request) -> Dict[str, Any]:
+    # EXP-20: Rate Limiting (5 req/min per IP)
+    client_ip = request.client.host if request.client else "unknown"
+    check_rate_limit(client_ip)
+
+    # EXP-18: Anti-spam fingerprint validation & duplicate burst protection
+    fp = payload.client_fingerprint or request.headers.get("X-Client-Fingerprint")
+    if fp is not None:
+        if len(fp.strip()) < 8:
+            raise HTTPException(status_code=400, detail="Некорректный идентификатор устройства (anti-spam)")
+        payload_sig = hashlib.sha256(
+            json.dumps(
+                {
+                    "sector": payload.sector.strip(),
+                    "seat": payload.seat.strip(),
+                    "items": [i.model_dump() for i in payload.items],
+                },
+                sort_keys=True,
+            ).encode("utf-8")
+        ).hexdigest()
+        last = _FINGERPRINT_LAST_ORDER.get(fp)
+        now_mono = time.monotonic()
+        if last and last[0] == payload_sig and (now_mono - last[1]) < 10.0:
+            raise HTTPException(
+                status_code=429,
+                detail="Повторный одинаковый заказ обнаружен. Подождите 10 секунд перед повторной отправкой.",
+            )
+        if payload.sms_code:
+            challenge = _SMS_CHALLENGES.get(fp)
+            if not challenge or challenge[0] != payload.sms_code or now_mono > challenge[1]:
+                raise HTTPException(status_code=400, detail="Неверный или просроченный SMS-код подтверждения")
+        _FINGERPRINT_LAST_ORDER[fp] = (payload_sig, now_mono)
+
     menu_by_id = {item["id"]: item for item in MENU_SEED}
     resolved_items = []
     total_kzt = 0

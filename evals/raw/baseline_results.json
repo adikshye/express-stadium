@@ -1,7 +1,7 @@
 {
   "model": "baseline-regex-16-rules",
   "dataset_path": "evals/dataset.jsonl",
-  "generated_at": "2026-12-04T19:35:11.817238+00:00",
+  "generated_at": "2026-12-10T07:40:11.974892+00:00",
   "rules_count": 16,
   "label_distribution": {
     "Качество еды": 16,

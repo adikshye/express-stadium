@@ -1,4 +1,4 @@
-export type OrderStatus = 'new' | 'in_progress' | 'ready' | 'completed';
+export type OrderStatus = 'new' | 'in_progress' | 'ready' | 'completed' | 'cancelled';
 
 export type ReviewCategory = 'Food Quality' | 'Payment Issue' | 'App Bug' | 'Staff';
 
@@ -35,6 +35,7 @@ export interface OrderRecord {
   items: ResolvedOrderItem[];
   total_kzt: number;
   payment_method: string;
+  pickup_slot?: string;
   status: OrderStatus;
   created_at: string;
   updated_at: string;
@@ -220,7 +221,7 @@ export function canTransitionOrderStatus(
   nextStatus: OrderStatus,
   wipLimit: number = WIP_LIMIT
 ): { ok: true } | { ok: false; code: number; reason: string } {
-  const allowed: OrderStatus[] = ['new', 'in_progress', 'ready', 'completed'];
+  const allowed: OrderStatus[] = ['new', 'in_progress', 'ready', 'completed', 'cancelled'];
   if (!allowed.includes(nextStatus)) {
     return { ok: false, code: 400, reason: `Некорректный статус: ${nextStatus}` };
   }
@@ -305,14 +306,14 @@ export interface TrackedIssue {
 }
 
 export const TRACKED_ISSUES: TrackedIssue[] = [
-  { key: 'EXP-18', title: 'SMS немесе Fingerprint арқылы анти-спам валидация (Spoofing)', role: 'Backend (Санжар)', release: 'Инкремент 2', size: '5 SP', column: 'In Progress (WIP: 3)', lab: 'ЛЗ-7' },
+  { key: 'EXP-18', title: 'SMS немесе Fingerprint арқылы анти-спам валидация (Spoofing)', role: 'Backend (Санжар)', release: 'Инкремент 2', size: '5 SP', column: 'Done', lab: 'ЛЗ-7' },
   { key: 'EXP-19', title: 'API-де тапсырыс ID-сін тізбекті саннан UUID-ге ауыстыру', role: 'Backend (Санжар)', release: 'Инкремент 1', size: '3 SP', column: 'Done', lab: 'ЛЗ-7' },
   { key: 'EXP-20', title: 'Nginx деңгейінде Rate Limiting баптау (DoS қорғаныс)', role: 'Backend (Санжар)', release: 'Инкремент 2', size: '5 SP', column: 'Done', lab: 'ЛЗ-7' },
   { key: 'EXP-21', title: 'Uptime Kuma орнату (SLA мен қолжетімділікті мониторинг жасау)', role: 'Backend/DevOps', release: 'Инкремент 2', size: '3 SP', column: 'Done', lab: 'ЛЗ-8' },
   { key: 'EXP-22', title: 'PostgreSQL деректер қорын Hetzner VPS-ке орналастыру', role: 'Backend', release: 'Инкремент 1', size: '5 SP', column: 'Done', lab: 'ЛЗ-8' },
   { key: 'BUG-01', title: 'Kaspi QR төлемнен кейін тапсырыс нөмірі экранға шықпайды', role: 'Динара / Санжар', release: 'Инкремент 2', size: 'High', column: 'Done', lab: 'ЛЗ-11' },
-  { key: 'EXP-25', title: 'Мәзірді шығару эндпоинтіне Redis кэш қосу', role: 'Санжар', release: 'Инкремент 3', size: '3 SP', column: 'To Do', lab: 'ЛЗ-11' },
-  { key: 'EXP-26', title: 'PostgreSQL-де Connection Pooling (PgBouncer) орнату', role: 'Санжар', release: 'Инкремент 3', size: '5 SP', column: 'To Do', lab: 'ЛЗ-11' },
+  { key: 'EXP-25', title: 'Мәзірді шығару эндпоинтіне Redis кэш қосу', role: 'Санжар', release: 'Инкремент 3', size: '3 SP', column: 'Done', lab: 'ЛЗ-11' },
+  { key: 'EXP-26', title: 'PostgreSQL-де Connection Pooling (PgBouncer) орнату', role: 'Санжар', release: 'Инкремент 3', size: '5 SP', column: 'Done', lab: 'ЛЗ-11' },
   { key: 'EXP-27', title: 'Жад (RAM) 80%-ға жеткенде Uptime Kuma арқылы Alert баптау', role: 'Әділ (PM)', release: 'Инкремент 2', size: '2 SP', column: 'Done', lab: 'ЛЗ-11' },
   { key: 'EXP-28', title: 'Пікірлерді ИИ-ге жібермес бұрын ПДн тазартатын скрипт жазу', role: 'Backend', release: 'Инкремент 3', size: '3 SP', column: 'Done', lab: 'ЛЗ-12' },
   { key: 'EXP-1', title: 'QR және Мәзір витринасы (Спринт 1)', role: 'Front (Динара)', release: 'Инкремент 1', size: '5 SP', column: 'Done', lab: 'ЛЗ-9' },

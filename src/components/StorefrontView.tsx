@@ -15,6 +15,7 @@ interface StorefrontViewProps {
   onUpdateQty: (menuItemId: number, delta: number) => void;
   onRemoveFromCart: (menuItemId: number) => void;
   onOrderCreated: (order: OrderRecord) => void;
+  onCancelOrder: (orderId: string) => Promise<void>;
   onOpenSeller: () => void;
 }
 
@@ -25,7 +26,21 @@ const STATUS_LABELS: Record<OrderRecord['status'], string> = {
   in_progress: 'Готовится',
   ready: 'Готов к выдаче',
   completed: 'Выдан',
+  cancelled: 'Отменён',
 };
+
+function getOrCreateDeviceFingerprint(): string {
+  const key = 'express_device_fp';
+  try {
+    const existing = localStorage.getItem(key);
+    if (existing && existing.length >= 8) return existing;
+    const generated = `fp-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
+    localStorage.setItem(key, generated);
+    return generated;
+  } catch {
+    return `fp-session-${Date.now().toString(36)}`;
+  }
+}
 
 export const StorefrontView: React.FC<StorefrontViewProps> = ({
   menu,
@@ -35,16 +50,22 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   onUpdateQty,
   onRemoveFromCart,
   onOrderCreated,
+  onCancelOrder,
   onOpenSeller,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('Все');
   const [sector, setSector] = useState('');
   const [seat, setSeat] = useState('');
+  const [pickupSlot, setPickupSlot] = useState<'now' | 'halftime'>('now');
   const [formError, setFormError] = useState<string | null>(null);
   const [showKaspiModal, setShowKaspiModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [latestOrder, setLatestOrder] = useState<OrderRecord | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const readyOrders = useMemo(
+    () => recentOrders.filter((ord) => ord.status === 'ready'),
+    [recentOrders]
+  );
 
   const filteredMenu = useMemo(() => {
     if (selectedCategory === 'Все') return menu;
@@ -95,14 +116,20 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     setSubmitting(true);
     setFormError(null);
     try {
+      const fingerprint = getOrCreateDeviceFingerprint();
       const response = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Client-Fingerprint': fingerprint,
+        },
         body: JSON.stringify({
           sector: sector.trim(),
           seat: seat.trim(),
           items: cart,
           payment_method: 'Kaspi QR',
+          pickup_slot: pickupSlot,
+          client_fingerprint: fingerprint,
         }),
       });
       const data = await response.json();
@@ -419,6 +446,36 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               />
             </div>
 
+            <div>
+              <span className="block text-xs font-medium text-neutral-700 mb-1.5">
+                Время получения
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickupSlot('now')}
+                  className={`px-3 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    pickupSlot === 'now'
+                      ? 'bg-neutral-900 text-white border-neutral-900'
+                      : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
+                  }`}
+                >
+                  Сейчас
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickupSlot('halftime')}
+                  className={`px-3 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    pickupSlot === 'halftime'
+                      ? 'bg-neutral-900 text-white border-neutral-900'
+                      : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'
+                  }`}
+                >
+                  К перерыву
+                </button>
+              </div>
+            </div>
+
             {formError && (
               <p role="alert" className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {formError}
@@ -457,6 +514,17 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             </div>
           )}
 
+          {readyOrders.length > 0 && (
+            <div
+              role="status"
+              className="p-3.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between gap-2"
+            >
+              <span>
+                Заказ #{readyOrders[0].pickup_code} готов к выдаче! Подойдите к стойке Express.
+              </span>
+            </div>
+          )}
+
           {recentOrders.length > 0 && (
             <div className="pt-4 border-t border-neutral-200 space-y-2.5">
               <div className="text-xs font-semibold text-neutral-700">Ваши последние заказы</div>
@@ -464,7 +532,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 {recentOrders.slice(0, 3).map((ord) => (
                   <li
                     key={ord.id}
-                    className="flex items-center justify-between text-xs py-1.5 border-b border-neutral-100 last:border-0"
+                    className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-neutral-100 last:border-0"
                   >
                     <div>
                       <span className="font-mono font-bold text-neutral-950">
@@ -472,9 +540,28 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                       </span>
                       <span className="text-neutral-500"> · {ord.sector}</span>
                     </div>
-                    <span className="font-medium text-neutral-700">
-                      {STATUS_LABELS[ord.status]}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`font-medium ${
+                          ord.status === 'ready'
+                            ? 'text-emerald-700 font-semibold'
+                            : ord.status === 'cancelled'
+                              ? 'text-neutral-400 line-through'
+                              : 'text-neutral-700'
+                        }`}
+                      >
+                        {STATUS_LABELS[ord.status]}
+                      </span>
+                      {ord.status === 'new' && (
+                        <button
+                          type="button"
+                          onClick={() => void onCancelOrder(ord.id)}
+                          className="text-[11px] text-red-600 hover:text-red-700 font-medium cursor-pointer"
+                        >
+                          Отменить
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

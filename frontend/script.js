@@ -94,15 +94,34 @@
       modal.classList.add("hidden");
     });
 
+    function getDeviceFingerprint() {
+      const key = "express_device_fp";
+      let fp = localStorage.getItem(key);
+      if (!fp || fp.length < 8) {
+        fp = `fp-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
+        localStorage.setItem(key, fp);
+      }
+      return fp;
+    }
+
     document.getElementById("kaspi-confirm").addEventListener("click", async () => {
       if (!pendingOrder) return;
+      const fp = getDeviceFingerprint();
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pendingOrder),
+        headers: {
+          "Content-Type": "application/json",
+          "X-Client-Fingerprint": fp,
+        },
+        body: JSON.stringify({ ...pendingOrder, client_fingerprint: fp }),
       });
       const order = await res.json();
       modal.classList.add("hidden");
+      if (!res.ok) {
+        receipt.classList.remove("hidden");
+        receipt.innerHTML = `<strong style="color:#b91c1c">${order.detail || "Не удалось оформить заказ"}</strong>`;
+        return;
+      }
       cart = [];
       saveCart(cart);
       renderCart();
