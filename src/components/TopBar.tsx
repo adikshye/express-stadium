@@ -1,7 +1,7 @@
 import React from 'react';
 import { ShoppingBag } from 'lucide-react';
 
-export type ActiveTab = 'storefront' | 'seller' | 'reviews';
+export type ActiveTab = 'storefront' | 'reviews';
 
 interface TopBarProps {
   activeTab: ActiveTab;
@@ -11,8 +11,7 @@ interface TopBarProps {
 }
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
-  { id: 'storefront', label: 'Витрина' },
-  { id: 'seller', label: 'Доска продавца' },
+  { id: 'storefront', label: 'Меню' },
   { id: 'reviews', label: 'Отзывы' },
 ];
 
@@ -81,11 +80,10 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Mobile navigation bar */}
       <nav
         aria-label="Мобильная навигация"
-        className="md:hidden grid grid-cols-3 border-t border-neutral-100 px-2"
+        className="md:hidden grid grid-cols-2 border-t border-neutral-100 px-2"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
-          const shortLabel = item.id === 'seller' ? 'Кухня' : item.label;
           return (
             <button
               key={item.id}
@@ -96,7 +94,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 isActive ? 'text-neutral-950 font-semibold' : 'text-neutral-500'
               }`}
             >
-              {shortLabel}
+              {item.label}
               {isActive && (
                 <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 bg-red-600" />
               )}

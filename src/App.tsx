@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { CartEntry, StorefrontView } from './components/StorefrontView';
 import { SellerKanbanView } from './components/SellerKanbanView';
+import { SellerLoginView } from './components/SellerLoginView';
 import { ReviewsAiView } from './components/ReviewsAiView';
 import {
   AuditLogEntry,
@@ -14,6 +15,11 @@ import {
 
 const CART_STORAGE_KEY = 'express_stadium_cart_v2';
 const RECENT_ORDERS_KEY = 'express_stadium_recent_orders_v2';
+const SELLER_AUTH_KEY = 'express_seller_auth_v1';
+
+function isSellerPath(): boolean {
+  return typeof window !== 'undefined' && window.location.pathname.startsWith('/seller');
+}
 
 function readStoredJson<T>(key: string, fallback: T): T {
   try {
@@ -25,7 +31,49 @@ function readStoredJson<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const [mode, setMode] = useState<'guest' | 'seller'>(() => (isSellerPath() ? 'seller' : 'guest'));
+  const [sellerAuthed, setSellerAuthed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(SELLER_AUTH_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>('storefront');
+
+  useEffect(() => {
+    const onPopState = () => setMode(isSellerPath() ? 'seller' : 'guest');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateMode = (next: 'guest' | 'seller') => {
+    const targetPath = next === 'seller' ? '/seller' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setMode(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSellerLogin = () => {
+    try {
+      sessionStorage.setItem(SELLER_AUTH_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setSellerAuthed(true);
+  };
+
+  const handleSellerLogout = () => {
+    try {
+      sessionStorage.removeItem(SELLER_AUTH_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setSellerAuthed(false);
+    navigateMode('guest');
+  };
   const [menu, setMenu] = useState<MenuItem[]>(MENU_ITEMS);
   const [cart, setCart] = useState<CartEntry[]>(() => readStoredJson(CART_STORAGE_KEY, []));
   const [recentOrders, setRecentOrders] = useState<OrderRecord[]>(() =>
@@ -149,6 +197,59 @@ export default function App() {
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  if (mode === 'seller') {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
+        <header className="sticky top-0 z-30 bg-neutral-950 text-white border-b border-neutral-800">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="font-display text-lg font-extrabold tracking-tight">Express</span>
+              <span className="text-xs px-2 py-0.5 rounded bg-red-600/20 text-red-300 font-semibold">
+                Панель продавца
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigateMode('guest')}
+                className="text-xs font-medium text-neutral-300 hover:text-white cursor-pointer"
+              >
+                Сайт для гостей
+              </button>
+              {sellerAuthed && (
+                <button
+                  type="button"
+                  onClick={handleSellerLogout}
+                  className="px-3 py-1.5 text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 rounded-lg cursor-pointer"
+                >
+                  Выйти
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+          {sellerAuthed ? (
+            <SellerKanbanView
+              orders={orders}
+              wipCount={wipCount}
+              wipLimit={wipLimit}
+              auditLogs={auditLogs}
+              onRefresh={fetchOrdersAndAudit}
+              onStatusUpdated={fetchOrdersAndAudit}
+            />
+          ) : (
+            <SellerLoginView
+              onSuccess={handleSellerLogin}
+              onGoGuest={() => navigateMode('guest')}
+            />
+          )}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
       <TopBar
@@ -169,18 +270,6 @@ export default function App() {
             onRemoveFromCart={handleRemoveFromCart}
             onOrderCreated={handleOrderCreated}
             onCancelOrder={handleCancelOrder}
-            onOpenSeller={() => setActiveTab('seller')}
-          />
-        )}
-
-        {activeTab === 'seller' && (
-          <SellerKanbanView
-            orders={orders}
-            wipCount={wipCount}
-            wipLimit={wipLimit}
-            auditLogs={auditLogs}
-            onRefresh={fetchOrdersAndAudit}
-            onStatusUpdated={fetchOrdersAndAudit}
           />
         )}
 
@@ -202,17 +291,17 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('seller')}
-              className="hover:text-neutral-900 cursor-pointer"
-            >
-              Доска продавца
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveTab('reviews')}
               className="hover:text-neutral-900 cursor-pointer"
             >
               Отзывы
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateMode('seller')}
+              className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
+            >
+              Вход для персонала
             </button>
           </div>
         </div>

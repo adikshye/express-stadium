@@ -16,7 +16,6 @@ interface StorefrontViewProps {
   onRemoveFromCart: (menuItemId: number) => void;
   onOrderCreated: (order: OrderRecord) => void;
   onCancelOrder: (orderId: string) => Promise<void>;
-  onOpenSeller: () => void;
 }
 
 const CATEGORIES = ['Все', 'Бургеры', 'Комбо', 'Закуски', 'Напитки'] as const;
@@ -51,7 +50,6 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   onRemoveFromCart,
   onOrderCreated,
   onCancelOrder,
-  onOpenSeller,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('Все');
   const [sector, setSector] = useState('');
@@ -176,13 +174,12 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             >
               Выбрать блюда
             </a>
-            <button
-              type="button"
-              onClick={onOpenSeller}
-              className="inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-neutral-800 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <a
+              href="#cart-checkout-panel"
+              className="inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-neutral-800 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0"
             >
-              Доска продавца (WIP: 3)
-            </button>
+              Мои заказы
+            </a>
           </div>
 
           <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-6 border-t border-neutral-200">
