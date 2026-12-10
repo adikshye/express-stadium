@@ -635,6 +635,119 @@ def create_review(payload: ReviewCreateRequest) -> Dict[str, Any]:
     }
 
 
+def _build_z_report() -> Dict[str, Any]:
+    """Release 2 (Variant B): Shift Z-report & manager summary for POS reconciliation."""
+    conn = get_sqlite_conn()
+    order_rows = conn.execute("SELECT * FROM orders ORDER BY created_at DESC").fetchall()
+    review_rows = conn.execute("SELECT ai_category FROM reviews").fetchall()
+    conn.close()
+
+    total_orders = len(order_rows)
+    completed_orders = 0
+    active_orders = 0
+    cancelled_orders = 0
+    gross_revenue_kzt = 0
+    payment_breakdown: Dict[str, int] = defaultdict(int)
+    items_map: Dict[str, Dict[str, Any]] = {}
+
+    for row in order_rows:
+        status = row["status"]
+        if status == "cancelled":
+            cancelled_orders += 1
+            continue
+        if status == "completed":
+            completed_orders += 1
+        else:
+            active_orders += 1
+        gross_revenue_kzt += int(row["total_kzt"])
+        payment_breakdown[row["payment_method"]] += int(row["total_kzt"])
+        for entry in json.loads(row["items_json"]):
+            name = entry["name"]
+            if name not in items_map:
+                items_map[name] = {"name": name, "quantity": 0, "revenue_kzt": 0}
+            items_map[name]["quantity"] += int(entry["quantity"])
+            items_map[name]["revenue_kzt"] += int(entry["subtotal_kzt"])
+
+    reviews_summary: Dict[str, int] = defaultdict(int)
+    for r in review_rows:
+        reviews_summary[r["ai_category"]] += 1
+
+    items_sold = sorted(items_map.values(), key=lambda x: x["quantity"], reverse=True)
+    return {
+        "shift_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "pos_sync_mode": "variant_b_z_report_csv",
+        "total_orders": total_orders,
+        "completed_orders": completed_orders,
+        "active_orders": active_orders,
+        "cancelled_orders": cancelled_orders,
+        "gross_revenue_kzt": gross_revenue_kzt,
+        "payment_breakdown": dict(payment_breakdown),
+        "items_sold": items_sold,
+        "reviews_summary": dict(reviews_summary),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/api/reports/z-report")
+def get_z_report(format: str = "json") -> Any:
+    report = _build_z_report()
+    if format.lower() == "csv":
+        lines = [
+            "metric,value",
+            f"shift_date,{report['shift_date']}",
+            f"total_orders,{report['total_orders']}",
+            f"completed_orders,{report['completed_orders']}",
+            f"active_orders,{report['active_orders']}",
+            f"cancelled_orders,{report['cancelled_orders']}",
+            f"gross_revenue_kzt,{report['gross_revenue_kzt']}",
+            "",
+            "item_name,quantity,revenue_kzt",
+        ]
+        for item in report["items_sold"]:
+            safe_name = str(item["name"]).replace('"', '""')
+            lines.append(f'"{safe_name}",{item["quantity"]},{item["revenue_kzt"]}')
+        csv_body = "\ufeff" + "\n".join(lines) + "\n"
+        return Response(
+            content=csv_body.encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="express_z_report_{report["shift_date"]}.csv"'
+            },
+        )
+    return report
+
+
+@app.post("/api/pos/sync")
+def sync_pos_reconciliation() -> Dict[str, Any]:
+    """Release 2 (Variant B): Record end-of-shift Z-report POS reconciliation in audit log."""
+    report = _build_z_report()
+    batch_id = f"Z-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{random.randint(100, 999)}"
+    now = datetime.now(timezone.utc).isoformat()
+    conn = get_sqlite_conn()
+    conn.execute(
+        """
+        INSERT INTO audit_logs (order_id, action, actor, details, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (
+            batch_id,
+            "POS_Z_RECONCILIATION",
+            "seller_pos_reconcile",
+            f"Z-сверка {batch_id}: {report['total_orders'] - report['cancelled_orders']} заказов на {report['gross_revenue_kzt']} KZT",
+            now,
+        ),
+    )
+    conn.commit()
+    conn.close()
+    return {
+        "synced": True,
+        "batch_id": batch_id,
+        "orders_count": report["total_orders"] - report["cancelled_orders"],
+        "total_kzt": report["gross_revenue_kzt"],
+        "synced_at": now,
+    }
+
+
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActiveTab, TopBar } from './components/TopBar';
+import { ActiveTab, TopBar, UiLang } from './components/TopBar';
 import { CartEntry, StorefrontView } from './components/StorefrontView';
 import { SellerKanbanView } from './components/SellerKanbanView';
 import { SellerLoginView } from './components/SellerLoginView';
+import { SellerZReportView } from './components/SellerZReportView';
 import { ReviewsAiView } from './components/ReviewsAiView';
 import {
   AuditLogEntry,
@@ -40,6 +41,23 @@ export default function App() {
     }
   });
   const [activeTab, setActiveTab] = useState<ActiveTab>('storefront');
+  const [sellerTab, setSellerTab] = useState<'kanban' | 'zreport'>('kanban');
+  const [lang, setLang] = useState<UiLang>(() => {
+    try {
+      return localStorage.getItem('express_lang') === 'kz' ? 'kz' : 'ru';
+    } catch {
+      return 'ru';
+    }
+  });
+
+  const handleToggleLang = (nextLang: UiLang) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem('express_lang', nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   useEffect(() => {
     const onPopState = () => setMode(isSellerPath() ? 'seller' : 'guest');
@@ -202,11 +220,39 @@ export default function App() {
       <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
         <header className="sticky top-0 z-30 bg-neutral-950 text-white border-b border-neutral-800">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="font-display text-lg font-extrabold tracking-tight">Express</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-red-600/20 text-red-300 font-semibold">
-                Панель продавца
-              </span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2.5">
+                <span className="font-display text-lg font-extrabold tracking-tight">Express</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-red-600/20 text-red-300 font-semibold">
+                  Панель продавца
+                </span>
+              </div>
+              {sellerAuthed && (
+                <nav className="hidden sm:flex items-center gap-1 ml-2">
+                  <button
+                    type="button"
+                    onClick={() => setSellerTab('kanban')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                      sellerTab === 'kanban'
+                        ? 'bg-neutral-800 text-white'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    Кухня (Kanban)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSellerTab('zreport')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                      sellerTab === 'zreport'
+                        ? 'bg-neutral-800 text-white'
+                        : 'text-neutral-400 hover:text-white'
+                    }`}
+                  >
+                    Z-отчёт и сводка
+                  </button>
+                </nav>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -227,18 +273,44 @@ export default function App() {
               )}
             </div>
           </div>
+          {sellerAuthed && (
+            <nav className="sm:hidden grid grid-cols-2 border-t border-neutral-800 px-2">
+              <button
+                type="button"
+                onClick={() => setSellerTab('kanban')}
+                className={`py-2 text-xs font-semibold cursor-pointer ${
+                  sellerTab === 'kanban' ? 'text-white border-b-2 border-red-500' : 'text-neutral-400'
+                }`}
+              >
+                Кухня (Kanban)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSellerTab('zreport')}
+                className={`py-2 text-xs font-semibold cursor-pointer ${
+                  sellerTab === 'zreport' ? 'text-white border-b-2 border-red-500' : 'text-neutral-400'
+                }`}
+              >
+                Z-отчёт и сводка
+              </button>
+            </nav>
+          )}
         </header>
 
         <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
           {sellerAuthed ? (
-            <SellerKanbanView
-              orders={orders}
-              wipCount={wipCount}
-              wipLimit={wipLimit}
-              auditLogs={auditLogs}
-              onRefresh={fetchOrdersAndAudit}
-              onStatusUpdated={fetchOrdersAndAudit}
-            />
+            sellerTab === 'kanban' ? (
+              <SellerKanbanView
+                orders={orders}
+                wipCount={wipCount}
+                wipLimit={wipLimit}
+                auditLogs={auditLogs}
+                onRefresh={fetchOrdersAndAudit}
+                onStatusUpdated={fetchOrdersAndAudit}
+              />
+            ) : (
+              <SellerZReportView onSynced={fetchOrdersAndAudit} />
+            )
           ) : (
             <SellerLoginView
               onSuccess={handleSellerLogin}
@@ -257,6 +329,8 @@ export default function App() {
         onSelectTab={setActiveTab}
         cartCount={totalCartItems}
         onCartClick={handleCartClick}
+        lang={lang}
+        onToggleLang={handleToggleLang}
       />
 
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
@@ -265,6 +339,7 @@ export default function App() {
             menu={menu}
             cart={cart}
             recentOrders={recentOrders}
+            lang={lang}
             onAddToCart={handleAddToCart}
             onUpdateQty={handleUpdateQty}
             onRemoveFromCart={handleRemoveFromCart}

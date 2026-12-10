@@ -406,6 +406,105 @@ async function startServer() {
     res.status(201).json(created);
   });
 
+  const buildZReport = () => {
+    let completedOrders = 0;
+    let activeOrders = 0;
+    let cancelledOrders = 0;
+    let grossRevenueKzt = 0;
+    const paymentBreakdown: Record<string, number> = {};
+    const itemsMap = new Map<string, { name: string; quantity: number; revenue_kzt: number }>();
+
+    for (const ord of orders) {
+      if (ord.status === 'cancelled') {
+        cancelledOrders += 1;
+        continue;
+      }
+      if (ord.status === 'completed') completedOrders += 1;
+      else activeOrders += 1;
+
+      grossRevenueKzt += ord.total_kzt;
+      paymentBreakdown[ord.payment_method] = (paymentBreakdown[ord.payment_method] ?? 0) + ord.total_kzt;
+      for (const entry of ord.items) {
+        const current = itemsMap.get(entry.name) ?? { name: entry.name, quantity: 0, revenue_kzt: 0 };
+        current.quantity += entry.quantity;
+        current.revenue_kzt += entry.subtotal_kzt;
+        itemsMap.set(entry.name, current);
+      }
+    }
+
+    const reviewsSummary: Record<string, number> = {};
+    for (const rev of reviews) {
+      reviewsSummary[rev.ai_category] = (reviewsSummary[rev.ai_category] ?? 0) + 1;
+    }
+
+    return {
+      shift_date: new Date().toISOString().slice(0, 10),
+      pos_sync_mode: 'variant_b_z_report_csv',
+      total_orders: orders.length,
+      completed_orders: completedOrders,
+      active_orders: activeOrders,
+      cancelled_orders: cancelledOrders,
+      gross_revenue_kzt: grossRevenueKzt,
+      payment_breakdown: paymentBreakdown,
+      items_sold: Array.from(itemsMap.values()).sort((a, b) => b.quantity - a.quantity),
+      reviews_summary: reviewsSummary,
+      generated_at: nowIso(),
+    };
+  };
+
+  app.get('/api/reports/z-report', (req, res) => {
+    const report = buildZReport();
+    if (String(req.query.format ?? '').toLowerCase() === 'csv') {
+      const lines = [
+        'metric,value',
+        `shift_date,${report.shift_date}`,
+        `total_orders,${report.total_orders}`,
+        `completed_orders,${report.completed_orders}`,
+        `active_orders,${report.active_orders}`,
+        `cancelled_orders,${report.cancelled_orders}`,
+        `gross_revenue_kzt,${report.gross_revenue_kzt}`,
+        '',
+        'item_name,quantity,revenue_kzt',
+        ...report.items_sold.map(
+          (item) => `"${item.name.replace(/"/g, '""')}",${item.quantity},${item.revenue_kzt}`
+        ),
+      ];
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="express_z_report_${report.shift_date}.csv"`
+      );
+      res.send('\ufeff' + lines.join('\n') + '\n');
+      return;
+    }
+    res.json(report);
+  });
+
+  app.post('/api/pos/sync', (_req, res) => {
+    const report = buildZReport();
+    const batchId = `Z-${report.shift_date.replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
+    const syncedAt = nowIso();
+    const ordersCount = report.total_orders - report.cancelled_orders;
+
+    auditLogs.unshift({
+      id: auditSeq++,
+      order_id: batchId,
+      pickup_code: batchId,
+      action: 'POS_Z_RECONCILIATION',
+      actor: 'seller_pos_reconcile',
+      details: `Z-сверка ${batchId}: ${ordersCount} заказов на ${report.gross_revenue_kzt.toLocaleString('ru-RU')} ₸`,
+      created_at: syncedAt,
+    });
+
+    res.json({
+      synced: true,
+      batch_id: batchId,
+      orders_count: ordersCount,
+      total_kzt: report.gross_revenue_kzt,
+      synced_at: syncedAt,
+    });
+  });
+
   app.get('/api/artifacts', (_req, res) => {
     let threatModel = null;
     try {

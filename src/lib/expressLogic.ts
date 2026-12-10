@@ -45,7 +45,7 @@ export interface AuditLogEntry {
   id: number;
   order_id: string;
   pickup_code: string;
-  action: 'ORDER_CREATED' | 'STATUS_CHANGED';
+  action: 'ORDER_CREATED' | 'STATUS_CHANGED' | 'POS_Z_RECONCILIATION';
   actor: string;
   details: string;
   created_at: string;

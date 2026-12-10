@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Minus, Plus, QrCode, Trash2, UtensilsCrossed } from 'lucide-react';
 import { HERO_IMAGE_URL, MenuItem, OrderRecord } from '../lib/expressLogic';
+import { UiLang } from './TopBar';
 
 export interface CartEntry {
   menu_item_id: number;
@@ -11,6 +12,7 @@ interface StorefrontViewProps {
   menu: MenuItem[];
   cart: CartEntry[];
   recentOrders: OrderRecord[];
+  lang: UiLang;
   onAddToCart: (menuItemId: number) => void;
   onUpdateQty: (menuItemId: number, delta: number) => void;
   onRemoveFromCart: (menuItemId: number) => void;
@@ -45,6 +47,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   menu,
   cart,
   recentOrders,
+  lang,
   onAddToCart,
   onUpdateQty,
   onRemoveFromCart,
@@ -156,14 +159,19 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         <div className="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <p className="text-xs font-medium text-neutral-500">
-              Стадионный фуд-корт · Секторы A–D · Выдача без очереди
+              {lang === 'kz'
+                ? 'Стадион фуд-корты · A–D секторлары · Кезексіз беру'
+                : 'Стадионный фуд-корт · Секторы A–D · Выдача без очереди'}
             </p>
             <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-neutral-950 leading-[1.12] [text-wrap:balance]">
-              Еда на стадионе без очередей в перерыве
+              {lang === 'kz'
+                ? 'Үзілісте кезексіз тамаққа тапсырыс'
+                : 'Еда на стадионе без очередей в перерыве'}
             </h1>
             <p className="text-base text-neutral-600 leading-relaxed max-w-xl">
-              Выберите блюда прямо с трибуны, оплатите через Kaspi QR и получите
-              5-значный код выдачи. Забирайте горячий заказ на стойке Express за 30 секунд.
+              {lang === 'kz'
+                ? 'Трибунадан тағам таңдаңыз, Kaspi QR арқылы төлеңіз және 5 таңбалы код алыңыз. Ыстық тапсырысты Express үстелінен 30 секундта алып кетіңіз.'
+                : 'Выберите блюда прямо с трибуны, оплатите через Kaspi QR и получите 5-значный код выдачи. Забирайте горячий заказ на стойке Express за 30 секунд.'}
             </p>
           </div>
 
@@ -172,13 +180,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               href="#menu-section"
               className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors whitespace-nowrap shrink-0"
             >
-              Выбрать блюда
+              {lang === 'kz' ? 'Мәзірді ашу' : 'Выбрать блюда'}
             </a>
             <a
               href="#cart-checkout-panel"
               className="inline-flex items-center justify-center px-5 py-3 text-sm font-semibold text-neutral-800 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors whitespace-nowrap shrink-0"
             >
-              Мои заказы
+              {lang === 'kz' ? 'Менің тапсырыстарым' : 'Мои заказы'}
             </a>
           </div>
 

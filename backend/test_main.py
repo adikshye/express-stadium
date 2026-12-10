@@ -173,3 +173,23 @@ def test_rate_limit_5_requests_per_minute():
         },
     )
     assert blocked.status_code == 429
+
+
+def test_release2_z_report_json_csv_and_pos_sync():
+    json_resp = client.get("/api/reports/z-report")
+    assert json_resp.status_code == 200
+    data = json_resp.json()
+    assert data["pos_sync_mode"] == "variant_b_z_report_csv"
+    assert data["total_orders"] >= 1
+    assert data["gross_revenue_kzt"] > 0
+
+    csv_resp = client.get("/api/reports/z-report?format=csv")
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers["content-type"]
+    assert "gross_revenue_kzt" in csv_resp.text
+
+    sync_resp = client.post("/api/pos/sync")
+    assert sync_resp.status_code == 200
+    sync_data = sync_resp.json()
+    assert sync_data["synced"] is True
+    assert sync_data["batch_id"].startswith("Z-")
