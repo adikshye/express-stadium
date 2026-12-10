@@ -112,24 +112,56 @@ export default function App() {
   }, [recentOrders]);
 
   const fetchOrdersAndAudit = useCallback(async () => {
-    const [ordersRes, auditRes] = await Promise.all([fetch('/api/orders'), fetch('/api/audit')]);
-    if (ordersRes.ok) {
-      const data = await ordersRes.json();
-      setOrders(data.orders);
-      setWipCount(data.wip_count);
-      setWipLimit(data.wip_limit);
-      // Sync live statuses into customer's locally stored recent orders
-      setRecentOrders((prev) =>
-        prev.map((localOrder) => {
-          const serverMatch = (data.orders as OrderRecord[]).find((o) => o.id === localOrder.id);
-          return serverMatch ? serverMatch : localOrder;
-        })
-      );
-    }
-    if (auditRes.ok) {
-      setAuditLogs(await auditRes.json());
+    try {
+      const [ordersRes, auditRes] = await Promise.all([
+        fetch('/api/orders', { cache: 'no-store' }),
+        fetch('/api/audit', { cache: 'no-store' }),
+      ]);
+      if (ordersRes.ok) {
+        const data = await ordersRes.json();
+        setOrders(data.orders);
+        setWipCount(data.wip_count);
+        setWipLimit(data.wip_limit);
+        // Sync live statuses into customer's locally stored recent orders
+        setRecentOrders((prev) =>
+          prev.map((localOrder) => {
+            const serverMatch = (data.orders as OrderRecord[]).find(
+              (o) => o.id === localOrder.id || o.pickup_code === localOrder.pickup_code
+            );
+            return serverMatch ? serverMatch : localOrder;
+          })
+        );
+      }
+      if (auditRes.ok) {
+        setAuditLogs(await auditRes.json());
+      }
+    } catch {
+      // Keep cached state when offline
     }
   }, []);
+
+  // Poll live order statuses every 3 seconds + on tab focus/visibility change
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void fetchOrdersAndAudit();
+    }, 3000);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchOrdersAndAudit();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [fetchOrdersAndAudit]);
+
+  useEffect(() => {
+    void fetchOrdersAndAudit();
+  }, [mode, fetchOrdersAndAudit]);
 
   useEffect(() => {
     let mounted = true;
@@ -322,6 +354,8 @@ export default function App() {
     );
   }
 
+  const readyGuestOrders = recentOrders.filter((ord) => ord.status === 'ready');
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#111827]">
       <TopBar
@@ -332,6 +366,25 @@ export default function App() {
         lang={lang}
         onToggleLang={handleToggleLang}
       />
+
+      {readyGuestOrders.length > 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-emerald-600 text-white border-b border-emerald-700"
+        >
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+            <span>
+              {lang === 'kz'
+                ? `Тапсырыс #${readyGuestOrders[0].pickup_code} алуға дайын! ${readyGuestOrders[0].sector} үстеліне келіңіз.`
+                : `Заказ #${readyGuestOrders[0].pickup_code} готов к выдаче! Подойдите к ${readyGuestOrders[0].sector}.`}
+            </span>
+            <span className="font-mono text-xs bg-emerald-700/80 px-2.5 py-1 rounded-md">
+              #{readyGuestOrders[0].pickup_code}
+            </span>
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {activeTab === 'storefront' && (
