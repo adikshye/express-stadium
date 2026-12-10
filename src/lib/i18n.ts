@@ -79,7 +79,7 @@ export const REVIEW_CATEGORY_I18N: Record<UiLang, Record<ReviewCategory | string
     'Payment Issue': 'Оплата',
     Staff: 'Персонал',
     'App Bug': 'Приложение',
-    'не уверен': 'На проверке',
+    'не уверен': 'Не определено (на проверке)',
     manual_triage: 'На проверке',
   },
   kz: {
@@ -87,7 +87,7 @@ export const REVIEW_CATEGORY_I18N: Record<UiLang, Record<ReviewCategory | string
     'Payment Issue': 'Төлем',
     Staff: 'Қызметкерлер',
     'App Bug': 'Қосымша',
-    'не уверен': 'Тексеруде',
+    'не уверен': 'Санаты анықталмады (тексеруде)',
     manual_triage: 'Тексеруде',
   },
 };

@@ -1,6 +1,6 @@
 export type OrderStatus = 'new' | 'in_progress' | 'ready' | 'completed' | 'cancelled';
 
-export type ReviewCategory = 'Food Quality' | 'Payment Issue' | 'App Bug' | 'Staff';
+export type ReviewCategory = 'Food Quality' | 'Payment Issue' | 'App Bug' | 'Staff' | 'не уверен';
 
 export interface MenuItem {
   id: number;
@@ -157,29 +157,42 @@ export function scrubPii(rawText: string): { redactedText: string; piiMasked: bo
 export function classifyReview(cleanText: string): { category: ReviewCategory; confidence: number } {
   const lower = cleanText.toLowerCase();
   const paymentKw = [
-    'kaspi', 'каспи', 'оплат', 'чек', 'төлем', 'списал', 'qr', 'кьюар',
-    'деньг', 'возврат', 'ақша', 'банк', 'терминал', 'payment', 'комисс',
+    'kaspi', 'каспи', 'оплат', 'чек', 'төлем', 'толем', 'списал', 'qr', 'кьюар',
+    'деньг', 'возврат', 'ақша', 'акша', 'банк', 'терминал', 'payment', 'комисс',
   ];
   const bugKw = [
-    'баг', 'ошибк', 'завис', 'не открыв', 'экран', 'код не', 'қате',
-    'кнопк', 'приложен', 'сайт', 'тормоз', 'вылет', 'bug', 'crash', 'загруз', 'таймер', 'не работа',
+    'баг', 'ошибк', 'завис', 'не открыв', 'экран', 'код не', 'қате', 'кате',
+    'кнопк', 'батырма', 'приложен', 'қосымша', 'сайт', 'тормоз', 'вылет', 'bug',
+    'crash', 'загруз', 'таймер', 'не работа', 'істемей', 'қатып', 'ашылмай',
   ];
   const staffKw = [
     'кассир', 'продав', 'персонал', 'груб', 'вежлив', 'очеред', 'сатушы',
-    'қызметкер', 'выдач', 'хам', 'обслужив', 'staff', 'сотрудник',
+    'қызметкер', 'кызметкер', 'выдач', 'хам', 'обслужив', 'staff', 'сотрудник',
+    'кезек', 'күттім', 'куттім', 'баяу', 'дөрекі',
+  ];
+  const foodKw = [
+    'бургер', 'хот-дог', 'хотдог', 'фри', 'картош', 'крылышк', 'қанат', 'еда',
+    'тамақ', 'тамак', 'тағам', 'тагам', 'вкус', 'дәм', 'дам', 'холодн', 'суық',
+    'суык', 'горяч', 'ыстық', 'ыстык', 'тёпл', 'тепл', 'соус', 'напит', 'сусын',
+    'лимонад', 'кола', 'комбо', 'котлет', 'булочк', 'нан', 'порц', 'пережар',
+    'сыр', 'сладк', 'тәтті', 'свеж', 'балғын', 'ет',
   ];
 
   const scores: Array<{ category: ReviewCategory; score: number; confidence: number }> = [
     { category: 'App Bug', score: bugKw.filter((k) => lower.includes(k)).length, confidence: 0.91 },
     { category: 'Payment Issue', score: paymentKw.filter((k) => lower.includes(k)).length, confidence: 0.94 },
     { category: 'Staff', score: staffKw.filter((k) => lower.includes(k)).length, confidence: 0.89 },
+    { category: 'Food Quality', score: foodKw.filter((k) => lower.includes(k)).length, confidence: 0.92 },
   ];
 
   scores.sort((a, b) => b.score - a.score);
   if (scores[0].score > 0) {
+    if (scores[1].score === scores[0].score && scores[0].score === 1 && lower.split(/\s+/).length <= 5) {
+      return { category: 'не уверен', confidence: 0.55 };
+    }
     return { category: scores[0].category, confidence: scores[0].confidence };
   }
-  return { category: 'Food Quality', confidence: 0.92 };
+  return { category: 'не уверен', confidence: 0.35 };
 }
 
 export function calculateOrderItemsAndTotal(

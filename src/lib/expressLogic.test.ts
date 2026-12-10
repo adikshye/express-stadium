@@ -74,6 +74,7 @@ test('LZ-12 AI review classifier categorizes all 4 domains accurately', () => {
   assert.equal(classifyReview('После оплаты завис экран и кнопка не работает').category, 'App Bug');
   assert.equal(classifyReview('Кассир грубо ответил на стойке выдачи').category, 'Staff');
   assert.equal(classifyReview('Бургер холодный, но картошка вкусная').category, 'Food Quality');
+  assert.equal(classifyReview('ываыва qwerty 12345 случайные слова').category, 'не уверен');
 });
 
 test('LZ-6 Monte Carlo simulation returns realistic P50/P85 week forecasts', () => {

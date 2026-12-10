@@ -110,6 +110,15 @@ def test_review_pii_redaction_and_ai_classification():
     )
     assert bad_code.status_code == 422
 
+    # Random / unrelated text must NOT default to Food Quality (ADR-004 abstention)
+    gibberish = client.post(
+        "/api/reviews",
+        json={"text": "qwerty asdfg 12345 просто набор букв"},
+    )
+    assert gibberish.status_code == 201
+    assert gibberish.json()["ai_category"] == "не уверен"
+    assert gibberish.json()["confidence"] < 0.70
+
 
 def test_antispam_fingerprint_sms_and_cancellation():
     import main as backend_main
